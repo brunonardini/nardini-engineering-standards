@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.turbo/
+.tools/
+*.tsbuildinfo
+*.tgz
+coverage/
+.env
+.env.*
+!.env.example
+
+packages/*/LICENSE

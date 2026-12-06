@@ -1,0 +1,90 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": [
+    "tsconfig.base.json",
+    "eslint.config.js"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": []
+    },
+    "test": {
+      "dependsOn": [
+        "build"
+      ],
+      "outputs": []
+    },
+    "validate": {
+      "dependsOn": [
+        "build"
+      ],
+      "outputs": [],
+      "cache": false
+    },
+    "@nardini/nes-registry#build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/standards/**",
+        "$TURBO_ROOT$/rules/**",
+        "$TURBO_ROOT$/skills/**",
+        "$TURBO_ROOT$/quality-gates/**",
+        "$TURBO_ROOT$/LICENSE"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "@nardini/nes-registry#test": {
+      "dependsOn": [
+        "build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/standards/**",
+        "$TURBO_ROOT$/rules/**",
+        "$TURBO_ROOT$/skills/**",
+        "$TURBO_ROOT$/quality-gates/**"
+      ],
+      "outputs": []
+    },
+    "@nardini/nes-cli#build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/LICENSE",
+        "$TURBO_ROOT$/scripts/copy-license.mjs"
+      ],
+      "outputs": [
+        "dist/**",
+        "LICENSE"
+      ]
+    },
+    "@nardini/nes-core#build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/LICENSE",
+        "$TURBO_ROOT$/scripts/copy-license.mjs"
+      ],
+      "outputs": [
+        "dist/**",
+        "LICENSE"
+      ]
+    }
+  }
+}

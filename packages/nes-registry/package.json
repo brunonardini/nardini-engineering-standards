@@ -1,0 +1,35 @@
+{
+  "name": "@nardini/nes-registry",
+  "version": "0.0.0",
+  "description": "Generated canonical NES artifact catalog",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/brunonardini/nardini-engineering-standards.git",
+    "directory": "packages/nes-registry"
+  },
+  "files": [
+    "dist/artifacts",
+    "dist/manifest.json",
+    "dist/LICENSE"
+  ],
+  "exports": {
+    "./manifest.json": "./dist/manifest.json"
+  },
+  "scripts": {
+    "build": "node scripts/registry.mjs build",
+    "test": "vitest run",
+    "validate": "node scripts/registry.mjs validate",
+    "prepack": "pnpm build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "vitest": "catalog:",
+    "typescript": "catalog:",
+    "@types/node": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

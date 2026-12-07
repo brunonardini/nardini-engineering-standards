@@ -1,131 +1,137 @@
 # Nardini Engineering Standards (NES)
 
-## Purpose and operating model
+## Purpose and principles
 
-Nardini Engineering Standards (NES) is a Standards as Code project for human and AI-driven software development. Its purpose is to make engineering expectations versioned, installable, synchronizable, and verifiable throughout the development lifecycle.
+NES is a Standards as Code ecosystem for versioned, distributable, executable,
+verifiable engineering expectations in human and AI-driven development.
+Tagline: Engineering excellence, by design. Repository:
+`brunonardini/nardini-engineering-standards`. License: MIT.
 
-NES applies the philosophy of Infrastructure as Code (IaC) to engineering practices: declare the desired state, review changes in version control, reproduce adoption, and detect drift. It applies the philosophy of Policy as Code to quality: express requirements as explicit policies and evaluate them through repeatable checks.
+Apply declared desired state and reproducibility from Infrastructure as Code and
+explicit requirements and repeatable evaluation from Policy as Code. Remain
+independent of models, agents, providers, and development environments.
 
-Treat NES as an executable engineering system. Written guidance provides intent and rationale; rules, reusable workflows, configuration, and automated gates make that guidance operational. Where a requirement needs human judgment, define the review criteria and evidence instead of claiming automatic enforcement.
+Follow these principles: Standards as Code; single source of truth; human and AI
+compatibility; model and agent independence; progressive disclosure; semantic value
+over documentation coverage; deterministic enforcement where possible; automation;
+independent versioning; reproducibility; idempotency; portability and interoperability;
+incremental adoption; convention over unnecessary configuration; simplicity over
+premature abstraction; self-compliance with adopted NES standards.
 
-This file guides agents contributing to NES. It also describes the intended architecture for projects adopting NES. It does not grant agents additional permissions in those projects.
+## Canonical pillars
 
-## Current state and proposed structure
+- `standards/`: normative intent. Give each standard a stable ID, scope, rationale,
+  actionable mandatory requirements, recommendations, examples, exceptions, and
+  automated or human compliance criteria. Scope technology-specific guidance.
+- `rules/`: concise mandatory agent constraints referencing canonical standards.
+  Define applicability, required behavior, and completion evidence.
+- `skills/`: reusable procedures following the open Agent Skills specification.
+  Use progressive disclosure and on-demand loading. Define purpose, inputs,
+  prerequisites, permitted actions, decisions, outputs, standards, verification,
+  failure handling, and human judgment. Skills grant no additional permissions.
+- `quality-gates/`: deterministic compliance mechanisms. Define standard references,
+  inputs, pinned tools, invocation, results, exit codes, and remediation. Distinguish
+  failures, advisory findings, execution errors, skipped checks, and human review.
+  Keep validation read-only; repairs must be explicit. Exceptions need scope,
+  justification, owner, and expiry or review date.
 
-At the time this file was introduced, the repository contained `README.md` and `LICENSE`. The directories and CLI below are planned architecture, not existing implementations. Do not report planned features as available.
+Do not duplicate normative content across pillars. Reference canonical IDs.
+No substantive distributable catalog or consumer gates exist yet.
 
-Organize future work around these four pillars:
+## Architecture and boundaries
 
-```text
-nardini-engineering-standards/
-├── AGENTS.md
-├── README.md
-├── LICENSE
-├── standards/       # Engineering Standards
-├── rules/           # Agent Rules
-├── skills/          # Agent Skills
-└── quality-gates/   # Engineering Quality Gates
-```
+- `packages/nes-cli`: ESM TypeScript presentation and argument handling; executable
+  `nes`. Delegate domain logic to `nes-core`. Only help and engine version reporting
+  exist. Unimplemented commands must fail honestly.
+- `packages/nes-core`: CLI-independent programmatic engine. Currently exposes
+  version metadata. Future resolution, profiles, integrity, compatibility,
+  installation, sync, validation, adapters, configuration, and locks belong here.
+- `packages/nes-registry`: generated artifact distribution. Build deterministically
+  from canonical pillars; never manually duplicate or edit generated content.
+  Preserve sorted portable paths, byte integrity, and absence of timestamps.
+- Engine packages must not statically depend on or embed a Registry version.
+  Resolve Registry versions independently when consumer operations are implemented.
+- `scripts/`: repository validation and release support. `.github/workflows/`:
+  validation, version PRs, and disabled-by-default publication.
 
-Create directories when they contain a concrete contribution. CLI implementation, packaging, configuration formats, and integrations should be introduced with their own documented decisions.
+Package names are provisionally `@nardini/nes-cli`, `@nardini/nes-core`, and
+`@nardini/nes-registry` because unscoped `nes-core` is occupied. Scope ownership is
+unverified. Preserve `nes` as the executable. Do not advertise public availability.
+Do not add speculative packages, adapters, schemas, frameworks, or abstractions.
+`nes.json`, `nes.lock.json`, and consumer command contracts remain planned.
 
-## 1. Engineering Standards
+## Tooling and commands
 
-Engineering Standards define the expected properties of software and the reasoning behind them. They cover topics such as architecture, maintainability, naming, documentation, testing, security, accessibility, and operational reliability.
+Use Node.js 26.14.0 LTS and pnpm 12.26.0, pinned in repository configuration.
+Use pnpm Workspaces/Catalogs, Turborepo, strict TypeScript/NodeNext ESM, ESLint Flat
+Config, TSDoc syntax validation, Vitest, Changesets, GitHub Actions, and npm.
+TypeScript 5.9.3 is pinned for typescript-eslint compatibility. Verify official
+compatibility requirements before upgrading; update pins and lockfile together.
 
-When adding or changing a standard:
+- `pnpm install --frozen-lockfile`: reproduce dependencies.
+- `pnpm build`: dependency-aware builds and Registry generation.
+- `pnpm lint`: ESLint and TSDoc syntax checks.
+- `pnpm typecheck`: strict TypeScript source and test checks.
+- `pnpm test`: Vitest with build prerequisites.
+- `pnpm validate`: aggregate checks, Registry integrity, repository boundaries.
+- `pnpm changeset`: record affected package releases.
+- `pnpm version-packages`: apply release versions and changelogs; writes files.
 
-- Define its scope, rationale, and actionable requirements.
-- Distinguish mandatory requirements from recommendations and examples.
-- Include examples that clarify application and exceptions.
-- Assign a stable identifier so rules, skills, and gates can reference it.
-- Identify how compliance is checked: automatically, through human review, or through both.
-- Keep technology-specific guidance scoped to the relevant stack.
+Keep Registry canonical inputs in task-specific Turbo cache keys. Declare real
+outputs and dependency order. Do not cache external-state release operations or
+integrity checks. Remote caching remains optional.
 
-Standards are the source of engineering intent. Other pillars must reference that intent consistently.
+## Code, documentation, and testing
 
-## 2. Agent Rules
+Write source, comments, documentation, configuration descriptions, and commit
+messages in English. Keep types strict and APIs expressive. Use TSDoc for TypeScript
+documentation comments. Explain non-obvious contracts, invariants, business rules,
+constraints, side effects, and exceptional behavior. Explain intent instead of
+restating names, types, or implementation. Use tags only when they add meaning.
+Do not require comments on every declaration, require-jsdoc rules, or documentation
+coverage targets. Update comments with behavior. The complete distributable
+TypeScript Documentation Standard is separate future work.
 
-Agent Rules translate standards into explicit constraints and instructions for AI agents working in a repository.
+Test executable behavior and failure paths, including artifact determinism,
+integrity, stale output, and unsupported CLI invocations. Use isolated temporary
+fixtures; never publish to validate a change. Report unavailable tools, skipped
+checks, conflicts, and gaps. Never claim an unexecuted check passed.
 
-Rules should specify when they apply, what behavior is required, and how completion is demonstrated. Keep them concise, scoped, and compatible with the target agent's supported instruction format.
+## Independent releases and security
 
-Agents contributing to NES must:
+Version packages independently with SemVer and package-specific changelogs. Keep
+Changesets fixed and linked groups empty. Release only affected packages and
+propagate internal dependencies where correctness requires it. Canonical published
+content changes require a Registry changeset; Registry-only changes must not release
+the CLI. Repository-only documentation requires no release unless distributed.
 
-- Inspect existing files and applicable repository instructions before editing.
-- Preserve unrelated files, user changes, and existing conventions.
-- Make focused changes that satisfy the requested outcome.
-- Write repository documentation and instructions in English.
-- Reference canonical standards rather than maintaining conflicting copies.
-- Respect the host environment's instruction hierarchy and the user's authorized scope.
-- Report unresolved conflicts, unavailable checks, and implementation gaps explicitly.
-- Never claim that a check ran or passed without evidence.
+Separate validation, builds, versioning, and publication. Main merges do not publish.
+Keep publication disabled until package names, ownership, and npm trusted publishing
+are verified. Prefer OIDC with provenance; never introduce unnecessary long-lived
+credentials. Restrict permissions by job and keep fork CI free of release secrets.
+Use the owner-only manual release workflow and protected npm environment. Prepare
+and validate tarballs without OIDC; stage prebuilt artifacts on a fresh runner
+without project dependency installation or lifecycle scripts. Trust only the exact
+artifact from the same commit and workflow run. Keep npm trust stage-only and
+require the sole npm maintainer to approve releases with 2FA. Never stage, approve,
+or publish real packages during local validation or bootstrap. Preserve traceability
+to repository commits and explain compatibility changes through release notes and
+migration guidance.
 
-Agent-specific adapters may render shared rules into supported formats. They must preserve meaning and clearly identify generated content.
+## Contribution workflow and Definition of Done
 
-## 3. Agent Skills
+1. Inspect existing files and applicable instructions; preserve unrelated files
+   and user edits. Respect the host instruction hierarchy and authorized scope.
+2. Identify affected pillars and standards. Explain intended behavior and separate
+   implemented functionality from proposals.
+3. Make focused changes; keep standards, derived artifacts, scripts, caches, and
+   guidance consistent. Preserve consumer local customizations and surface conflicts.
+4. Run relevant supported checks; for foundation changes run `pnpm validate` and
+   frozen installation. Add meaningful tests for new executable behavior.
+5. Review the diff for unrelated edits, secrets, broken references, unsupported
+   claims, generated content, and accidental overwrites. Add required changesets.
+6. Report changes, evidence, limitations, and remaining human review.
 
-Agent Skills package repeatable engineering workflows that agents can execute to apply standards. Examples include reviewing an API contract, improving documentation, or investigating a failing quality gate.
-
-Each skill should define:
-
-- Purpose, scope, and activation conditions.
-- Required inputs, prerequisites, and permitted actions.
-- A concrete workflow with decision points.
-- Expected outputs and completion criteria.
-- Applicable standards and validation steps.
-- Failure handling and any steps requiring human judgment.
-
-Keep skills modular and reusable. Separate workflow instructions from supporting scripts and resources. Document tool dependencies and verify executable examples where practical. A skill must not imply permissions beyond those granted by the user and environment.
-
-## 4. Engineering Quality Gates
-
-Engineering Quality Gates evaluate changes against the applicable standards and produce evidence suitable for local development and CI.
-
-Gates may include formatting, linting, type checking, tests, documentation checks, architecture constraints, dependency policies, and security checks. Introduce gates only when their scope and supporting tooling are defined.
-
-Each gate must document its standard references, inputs, prerequisites, invocation, pass/fail criteria, and remediation guidance. Automated gates should produce deterministic results for the same inputs and pinned tool versions, with meaningful exit codes.
-
-Distinguish blocking failures, advisory findings, execution errors, and checks requiring human review. Missing tooling or skipped checks must remain visible. Exceptions should be explicit, scoped, justified, and reviewable; define an owner and expiry or review date where appropriate.
-
-Keep validation read-only by default. Any repair action must be explicit and reviewable.
-
-## Planned CLI: `nes-cli`
-
-`nes-cli` is the planned interface for installing, synchronizing, and validating NES in consuming repositories. It is not implemented or published by this change. The commands below are a proposed interface, not instructions that can currently be run:
-
-```text
-nes-cli install
-nes-cli sync
-nes-cli validate
-```
-
-| Planned command | Intended responsibility |
-| --- | --- |
-| `nes-cli install` | Install a selected NES version and applicable standards, rules, skills, and gate configuration into a project. Record the selected version, profile, and managed artifacts for reproducibility. |
-| `nes-cli sync` | Reconcile NES-managed artifacts with the selected version and configuration. Detect drift and local edits, show the proposed changes, and surface conflicts before applying updates. |
-| `nes-cli validate` | Evaluate the project's applicable configuration, managed artifacts, and quality gates. Report violations, skipped checks, and execution errors with actionable diagnostics and a CI-compatible exit status. |
-
-Design the CLI around these requirements:
-
-- Use explicit versions and declared configuration to reproduce adoption.
-- Make installation and synchronization idempotent: repeating an operation with unchanged inputs must not create additional changes.
-- Track managed artifacts separately from project-owned content.
-- Preserve local customizations and unrelated files; never silently overwrite conflicts.
-- Support a preview of installation and synchronization changes before writing.
-- Keep validation read-only and support both human-readable and machine-readable results.
-- Explain upgrades and compatibility changes through versioned release notes and migration guidance.
-- Keep the same policy meaning across local execution and CI.
-
-Decide package distribution, manifests, profiles, adapter formats, and exact flags during implementation. Do not invent a working package-install command before a release exists.
-
-## Contribution and verification workflow
-
-1. Inspect the repository and identify the pillar and standards affected by the task.
-2. Explain the intended behavior and distinguish implemented capabilities from proposals.
-3. Update the relevant artifacts together so standards, rules, skills, and gates remain consistent.
-4. Run the checks supported by the repository and relevant to the change. Add meaningful verification when introducing executable behavior.
-5. Review the diff for unrelated changes, broken references, unsupported claims, and accidental overwrites.
-6. Report what changed, what was verified, and any remaining limitations.
-
-A contribution is complete when its requirements are clear, its implementation and guidance agree, and its verification is supported by evidence. Until tooling exists, perform and report the relevant manual review without implying automated enforcement.
+Done means requirements are clear, implementation and guidance agree, relevant
+checks actually passed or limitations are explicit, and the diff is reviewable.
+Human compliance criteria must remain explicit where automation is insufficient.

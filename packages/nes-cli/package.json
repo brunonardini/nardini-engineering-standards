@@ -20,7 +20,9 @@
     "nes": "dist/index.js"
   },
   "dependencies": {
-    "@nardini/nes-core": "workspace:^"
+    "@nardini/nes-core": "workspace:^",
+    "commander": "catalog:",
+    "picocolors": "catalog:"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node ../../scripts/copy-license.mjs",

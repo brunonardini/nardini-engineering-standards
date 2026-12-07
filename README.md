@@ -1,4 +1,4 @@
-# Nardini Engineering Standards (NES)
+# Nardini Engineering Standards
 
 **Engineering excellence, by design.**
 
@@ -86,6 +86,7 @@ scope ownership and naming before enabling publication. The executable stays `ne
 | --- | --- |
 | Runtime and package manager | Node.js 26.14.0 LTS, pnpm 12.26.0 (pinned) |
 | Language and modules | TypeScript 5.9.3, strict mode, ESM/NodeNext |
+| CLI arguments and presentation | Commander, picocolors |
 | Workspace and tasks | pnpm Workspaces and Catalogs, Turborepo |
 | Quality | ESLint, typescript-eslint, TSDoc syntax validation, Vitest |
 | Versioning and distribution | Changesets, independent SemVer, npm (not yet published) |
@@ -156,6 +157,29 @@ node packages/nes-cli/dist/index.js version
 
 Only help and engine version reporting work today. Unsupported commands exit 1.
 No public installation command is provided because the packages are unreleased.
+
+### CLI implementation
+
+Use [Commander](https://github.com/tj/commander.js) in `packages/nes-cli` for
+argument parsing, subcommands, generated help, and usage diagnostics. Running
+`nes` without arguments prints help; `nes --version` and `nes version` report the
+engine version and unresolved Registry. Invalid invocations exit 1 with Commander
+diagnostics and help on stderr. Help and version output go to stdout and exit 0.
+Planned consumer commands remain unsupported.
+
+Use [picocolors](https://github.com/alexeyraspopov/picocolors) for presentation:
+the engine version is highlighted and usage errors are red when the corresponding
+output stream is a terminal with color support. Redirected output stays plain,
+even with `FORCE_COLOR`; setting `NO_COLOR` disables styling. Keep domain behavior
+in `nes-core`, independent of these CLI libraries.
+
+When implementing the first interactive flow, use
+[`@inquirer/prompts`](https://github.com/SBoudrias/Inquirer.js) for questions,
+selections, and confirmations. Add it as a CLI dependency at that time; it is not
+installed yet. Provide equivalent flags for unattended execution, and do not
+start prompts without an interactive terminal. Define cancellation and missing
+input behavior explicitly so CI and agent invocations cannot hang waiting for
+answers.
 
 Turborepo schedules dependency-aware builds and parallel package tasks and caches
 local results. Registry build and test inputs explicitly include the canonical

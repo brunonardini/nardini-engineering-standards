@@ -43,6 +43,10 @@ No substantive distributable catalog or consumer gates exist yet.
 - `packages/nes-cli`: ESM TypeScript presentation and argument handling; executable
   `nes`. Delegate domain logic to `nes-core`. Only help and engine version reporting
   exist. Unimplemented commands must fail honestly.
+  Use Commander for parsing/help and picocolors for terminal-aware styling; see
+  README.md's CLI implementation section for output and interaction contracts.
+  Use `@inquirer/prompts` when implementing the first interactive flow, adding the
+  dependency then and providing a non-interactive path for CI and agents.
 - `packages/nes-core`: CLI-independent programmatic engine. Currently exposes
   version metadata. Future resolution, profiles, integrity, compatibility,
   installation, sync, validation, adapters, configuration, and locks belong here.

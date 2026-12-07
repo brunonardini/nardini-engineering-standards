@@ -25,7 +25,7 @@
       ],
       "outputs": []
     },
-    "validate": {
+    "validate:registry": {
       "dependsOn": [
         "build"
       ],

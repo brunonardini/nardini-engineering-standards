@@ -32,7 +32,20 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      - run: pnpm validate
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test packages
+        run: pnpm test
+      - name: Test repository scripts
+        run: pnpm test:scripts
+      - name: Build
+        run: pnpm build
+      - name: Validate Registry integrity
+        run: pnpm validate:registry
+      - name: Validate repository boundaries
+        run: pnpm validate:repository
       - name: Detect pending changesets
         id: changesets
         run: node scripts/pending-changesets.mjs
@@ -63,7 +76,20 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      - run: pnpm validate
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test packages
+        run: pnpm test
+      - name: Test repository scripts
+        run: pnpm test:scripts
+      - name: Build
+        run: pnpm build
+      - name: Validate Registry integrity
+        run: pnpm validate:registry
+      - name: Validate repository boundaries
+        run: pnpm validate:repository
       - name: Plan and pack eligible versions without publishing credentials
         id: pack
         run: pnpm release:prepare

@@ -77,7 +77,9 @@ compatibility requirements before upgrading; update pins and lockfile together.
 - `pnpm lint`: ESLint and TSDoc syntax checks.
 - `pnpm typecheck`: strict TypeScript source and test checks.
 - `pnpm test`: Vitest with build prerequisites.
-- `pnpm validate`: aggregate checks, Registry integrity, repository boundaries.
+- `pnpm test:scripts`: repository release safety tests.
+- `pnpm validate:registry`: build the Registry and verify integrity without caching the check.
+- `pnpm validate:repository`: repository boundaries and independent release configuration.
 - `pnpm changeset`: record affected package releases.
 - `pnpm version-packages`: apply release versions and changelogs; writes files.
 
@@ -130,8 +132,10 @@ migration guidance.
    implemented functionality from proposals.
 3. Make focused changes; keep standards, derived artifacts, scripts, caches, and
    guidance consistent. Preserve consumer local customizations and surface conflicts.
-4. Run relevant supported checks; for foundation changes run `pnpm validate` and
-   frozen installation. Add meaningful tests for new executable behavior.
+4. Run relevant supported checks; for foundation changes run frozen installation,
+   `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:scripts`, `pnpm build`,
+   `pnpm validate:registry`, and `pnpm validate:repository` individually.
+   Add meaningful tests for new executable behavior.
 5. Review the diff for unrelated edits, secrets, broken references, unsupported
    claims, generated content, and accidental overwrites. Add required changesets.
 6. Report changes, evidence, limitations, and remaining human review.

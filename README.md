@@ -135,7 +135,13 @@ From the repository root:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm validate
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:scripts
+pnpm build
+pnpm validate:registry
+pnpm validate:repository
 ```
 
 | Command | Behavior |
@@ -143,8 +149,10 @@ pnpm validate
 | `pnpm build` | Build engine packages in dependency order and generate the Registry. |
 | `pnpm lint` | Lint source, tests, and scripts; reject invalid TSDoc syntax. |
 | `pnpm typecheck` | Strictly check TypeScript source and tests. |
-| `pnpm test` | Build prerequisites, run Vitest, and run repository release safety tests. |
-| `pnpm validate` | Run lint, types, tests, builds, Registry integrity, and repository boundary checks. |
+| `pnpm test` | Build prerequisites and run package tests with Vitest. |
+| `pnpm test:scripts` | Run repository release safety tests. |
+| `pnpm validate:registry` | Build the Registry and verify its integrity without caching the check. |
+| `pnpm validate:repository` | Check repository boundaries and independent release configuration. |
 | `pnpm changeset` | Record affected packages and release intent interactively. |
 | `pnpm version-packages` | Apply pending version changes and package changelogs; modifies files. |
 
@@ -314,7 +322,8 @@ configuration packages, and a documentation portal require concrete needs first.
 Read [AGENTS.md](AGENTS.md), preserve unrelated changes, keep source and documentation
 in English, and implement focused contributions with appropriate tests. Explain
 non-obvious contracts in TSDoc without declaration coverage targets. Run
-`pnpm validate`, inspect the diff, and include changesets for affected distributions.
+each check listed under Development, inspect the diff, and include changesets for
+affected distributions. GitHub Actions runs each check in a separate named step.
 Document skipped checks and human review requirements honestly. The complete
 TypeScript Documentation Standard will be a separate distributable contribution.
 

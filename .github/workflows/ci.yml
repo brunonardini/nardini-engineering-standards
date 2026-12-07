@@ -23,7 +23,20 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm validate
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test packages
+        run: pnpm test
+      - name: Test repository scripts
+        run: pnpm test:scripts
+      - name: Build
+        run: pnpm build
+      - name: Validate Registry integrity
+        run: pnpm validate:registry
+      - name: Validate repository boundaries
+        run: pnpm validate:repository
       - name: Verify canonical content has release intent
         if: github.event_name == 'pull_request'
         env:

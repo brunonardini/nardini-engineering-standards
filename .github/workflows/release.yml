@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish eligible versions after ownership and OIDC verification
+        description: Stage eligible versions for the owner's npm approval
         type: boolean
         default: false
 permissions:
@@ -17,6 +17,7 @@ jobs:
   version:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
       pull-requests: write
@@ -24,11 +25,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .node-version
-          cache: pnpm
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm validate
       - name: Detect pending changesets
@@ -40,9 +42,50 @@ jobs:
           script: pnpm version-packages
           pr-title: 'Release NES packages'
           commit-message: 'chore: version NES packages'
-  publish:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish && vars.NES_PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main'
+  prepare:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish &&
+      vars.NES_PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      github.repository == 'brunonardini/nardini-engineering-standards' &&
+      github.actor == 'brunonardini' && github.triggering_actor == 'brunonardini'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      has-packages: ${{ steps.pack.outputs.has-packages }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm validate
+      - name: Plan and pack eligible versions without publishing credentials
+        id: pack
+        run: pnpm release:prepare
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        id: upload
+        if: steps.pack.outputs.has-packages == 'true'
+        with:
+          name: npm-stage-${{ github.sha }}
+          path: .tools/release-bundle/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: prepare
+    if: >-
+      needs.prepare.outputs.has-packages == 'true' &&
+      github.event_name == 'workflow_dispatch' && inputs.publish &&
+      vars.NES_PUBLISH_ENABLED == 'true' && github.ref == 'refs/heads/main' &&
+      github.repository == 'brunonardini/nardini-engineering-standards' &&
+      github.actor == 'brunonardini' && github.triggering_actor == 'brunonardini'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: npm
     permissions:
       contents: read
@@ -50,15 +93,22 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/
+            /.node-version
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .node-version
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm validate
-      - name: Publish only unreleased package versions
-        run: pnpm release
+          package-manager-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.artifact-id }}
+          merge-multiple: true
+          path: .tools/release-bundle/
+      - name: Verify tarballs and submit to npm staging without lifecycle scripts
+        run: node scripts/release.mjs .tools/release-bundle
         env:
           NES_PUBLISH_ENABLED: ${{ vars.NES_PUBLISH_ENABLED }}
           NPM_CONFIG_PROVENANCE: 'true'

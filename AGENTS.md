@@ -109,9 +109,14 @@ Separate validation, builds, versioning, and publication. Main merges do not pub
 Keep publication disabled until package names, ownership, and npm trusted publishing
 are verified. Prefer OIDC with provenance; never introduce unnecessary long-lived
 credentials. Restrict permissions by job and keep fork CI free of release secrets.
-Use the reviewed manual release workflow and protected npm environment. Never
-publish during bootstrap. Preserve traceability to repository commits and explain
-compatibility changes through release notes and migration guidance.
+Use the owner-only manual release workflow and protected npm environment. Prepare
+and validate tarballs without OIDC; stage prebuilt artifacts on a fresh runner
+without project dependency installation or lifecycle scripts. Trust only the exact
+artifact from the same commit and workflow run. Keep npm trust stage-only and
+require the sole npm maintainer to approve releases with 2FA. Never stage, approve,
+or publish real packages during local validation or bootstrap. Preserve traceability
+to repository commits and explain compatibility changes through release notes and
+migration guidance.
 
 ## Contribution workflow and Definition of Done
 

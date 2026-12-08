@@ -1,0 +1,12 @@
+schemaVersion: '1.0.0'
+id: PY-SEC-001
+title: Explicit timeout
+description: Network clients must declare finite timeouts.
+level: MUST
+category: networking
+assessment:
+  strategies:
+    - id: timeout
+      type: deterministic
+      purpose: verification
+      check: python.network.timeout

@@ -32,7 +32,9 @@ test('detects canonical changes and distribution tampering', async () => {
   await expect(validateRegistry(root, out, '0.1.0')).rejects.toThrow('Registry drift');
   await buildRegistry(root, out, '0.1.0');
   await writeFile(join(out, 'unexpected.txt'), 'extra');
-  await expect(validateRegistry(root, out, '0.1.0')).rejects.toThrow('Unexpected');
+  await expect(validateRegistry(root, out, '0.1.0')).rejects.toThrow('Unexpected Registry files: unexpected.txt');
+  await rm(join(out, 'artifacts/standards/example.md'));
+  await expect(validateRegistry(root, out, '0.1.0')).rejects.toThrow('Missing Registry files: artifacts/standards/example.md');
 });
 test('rejects links to external content', async () => {
   const root = await fixture();

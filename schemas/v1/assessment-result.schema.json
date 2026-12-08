@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nes.nardini.dev/schemas/1.0.0/assessment-result.schema.json",
+  "title": "AssessmentResult",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0",
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "requirementId": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*-[0-9]{3,}$"
+    },
+    "strategyId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_APPLICABLE",
+        "NOT_EVALUATED",
+        "REVIEW_REQUIRED",
+        "ERROR"
+      ]
+    },
+    "scope": {
+      "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Scope"
+    },
+    "evaluator": {
+      "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Evaluator"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Finding"
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Evidence"
+      }
+    },
+    "coverage": {
+      "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Coverage"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Limitation"
+      }
+    },
+    "durationMs": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "requirementId",
+    "strategyId",
+    "status",
+    "scope",
+    "evaluator",
+    "findings",
+    "evidence",
+    "coverage"
+  ],
+  "additionalProperties": false
+}

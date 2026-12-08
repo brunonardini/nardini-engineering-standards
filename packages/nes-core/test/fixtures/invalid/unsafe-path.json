@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "assessment-001",
+  "requirementId": "TS-DOC-001",
+  "strategyId": "syntax",
+  "status": "FAIL",
+  "scope": {
+    "type": "package",
+    "path": "../outside"
+  },
+  "evaluator": {
+    "type": "quality-gate",
+    "id": "typescript.documentation.syntax",
+    "version": "1.0.0"
+  },
+  "findings": [
+    {
+      "id": "finding-001",
+      "kind": "violation",
+      "severity": "low",
+      "message": "Invalid TSDoc syntax.",
+      "location": {
+        "file": "packages/api/src/users.ts",
+        "line": 24
+      },
+      "evidence": [
+        {
+          "type": "diagnostic",
+          "description": "The TSDoc parser reported an unsupported tag."
+        }
+      ],
+      "recommendation": {
+        "summary": "Correct the unsupported tag."
+      },
+      "remediation": {
+        "type": "manual"
+      }
+    }
+  ],
+  "evidence": [],
+  "coverage": {
+    "status": "complete",
+    "unit": "file",
+    "discovered": 120,
+    "evaluated": 120,
+    "excluded": 0
+  },
+  "durationMs": 42
+}

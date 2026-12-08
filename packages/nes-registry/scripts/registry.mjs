@@ -52,7 +52,11 @@ export async function validateRegistry(root, destination, version) {
     }
   }
   await walk('');
-  if (actualPaths.length !== expected.size) throw new Error('Unexpected or missing Registry files');
+  const actual = new Set(actualPaths);
+  const missing = [...expected.keys()].filter(path => !actual.has(path));
+  const unexpected = actualPaths.filter(path => !expected.has(path)).sort();
+  if (missing.length) throw new Error('Missing Registry files: ' + missing.join(', '));
+  if (unexpected.length) throw new Error('Unexpected Registry files: ' + unexpected.join(', '));
   for (const [path, bytes] of expected) {
     if (!(await readFile(join(destination, path))).equals(bytes)) throw new Error('Registry drift: ' + path);
   }

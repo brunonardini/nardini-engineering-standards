@@ -20,7 +20,7 @@
   "scripts": {
     "build": "node scripts/registry.mjs build",
     "test": "vitest run",
-    "validate": "node scripts/registry.mjs validate",
+    "validate:registry": "node scripts/registry.mjs validate",
     "prepack": "pnpm build",
     "typecheck": "tsc --noEmit"
   },

@@ -10,7 +10,7 @@
     "directory": "packages/nes-cli"
   },
   "engines": {
-    "node": ">=26.14.0 <27"
+    "node": ">=24"
   },
   "files": [
     "dist",
@@ -20,10 +20,12 @@
     "nes": "dist/index.js"
   },
   "dependencies": {
-    "@nardini/nes-core": "workspace:^"
+    "@nardini/nes-core": "workspace:^",
+    "commander": "catalog:",
+    "picocolors": "catalog:"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node ../../scripts/copy-license.mjs",
+    "build": "node ../../scripts/clean-dist.mjs && tsc -p tsconfig.build.json && node ../../scripts/copy-license.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepack": "pnpm build"

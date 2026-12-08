@@ -1,4 +1,4 @@
-# Nardini Engineering Standards (NES)
+# Nardini Engineering Standards
 
 **Engineering excellence, by design.**
 
@@ -20,6 +20,8 @@ This repository contains the technical foundation, with no public NES releases:
 
 - A pnpm/Turborepo workspace with strict TypeScript, ESM, ESLint Flat Config,
   TSDoc syntax checks, Vitest, and independent Changesets versioning.
+- Versioned assessment contracts, generated TypeScript, offline structural and
+  semantic validation, candidate resolution and derived-report integrity.
 - A minimal engine and CLI supporting help and engine version reporting.
 - Deterministic Registry packaging of the four canonical pillar directories,
   a SHA-256 manifest, and read-only distribution verification.
@@ -56,7 +58,8 @@ simplicity over premature abstraction. NES must comply with the standards it ado
 
 The **NES Engine** contains `packages/nes-cli` and `packages/nes-core`. The CLI owns
 argument handling and presentation, delegating domain behavior to the core. The
-core currently exposes engine version metadata. Future discovery, dependency and
+core exposes engine version metadata, Assessment Protocol v1 contracts, offline
+validators, registry-context checks and pure aggregation. Future discovery, dependency and
 profile resolution, integrity verification, compatibility, installation,
 synchronization, validation, adapters, and configuration belong in the core.
 The core must remain independent of CLI concerns.
@@ -80,12 +83,52 @@ December 6, 2026. This bootstrap therefore uses the provisional consistent names
 lookups returned 404; that does not prove ownership or reserve the names. Confirm
 scope ownership and naming before enabling publication. The executable stays `nes`.
 
+## Assessment Protocol v1
+
+The [normative specifications](specifications/README.md) define three contracts:
+
+- **Engineering Requirement**: canonical YAML obligations, applicability and
+  deterministic, heuristic or semantic strategies. The supporting domain catalog
+  indexes requirement files without duplicating them.
+- **Assessment Result**: one strategy and scope, with evidence, findings, evaluator
+  provenance and explicit coverage.
+- **Diagnostic Report**: selected requirements and assessment plan, discovery,
+  versions, preserved results, recomputed coverage and mandatory compliance.
+
+Draft 2020-12 JSON Schemas in `schemas/v1/` generate the TypeScript exports of
+`@nardini/nes-core`. `validateStructure` rejects malformed and unsupported data.
+`parseContractYaml` accepts at most 1 MiB of core YAML with unique keys, 20 alias
+expansions and depth 64; `parseContractJson` bounds report input (64 MiB by
+default, configurable). `validateRequirement`, `validateAssessment` (which
+requires the canonical requirement), `validateCatalogs` and `validateReport`
+check behavioral and cross-object invariants; `selectRequirements` reports unknown
+IDs as diagnostics. `aggregateReport` computes summary and strategy coverage from
+valid declarations with indexed lookups, so reports with tens of thousands of
+scopes stay fast; scope discovery remains a producer declaration. Schemas are
+compiled on first validation, so importing the engine performs no file access.
+Diagnostics include paths and codes. Missing original or canonical context produces
+explicit warnings, without claiming provenance or snapshot verification.
+
+The core build uses `run-s` from `npm-run-all2` to run contract verification,
+`dist/` cleanup, TypeScript compilation, schema copying and license copying in
+sequence, stopping on failure. Engine builds always start from an empty `dist/`
+and publish no source maps, so packed tarballs contain only current output. Turborepo continues to coordinate builds across packages.
+
+Schemas ship with core, with no network resolution or Registry package dependency.
+Contract version 1.0.0, engine package version, Registry version and domain standard
+versions are independent. Examples in fixtures are illustrative, including Python;
+no production TypeScript standard or check is installed. Edit schemas and normative
+semantics together, regenerate types, and run `pnpm validate:contracts` plus the
+normal quality gates. Tests validate normative examples against fixture data.
+No Doctor execution, AI integration, registry fetching or remediation is implemented.
+
 ## Technology and repository layout
 
 | Concern | Choice |
 | --- | --- |
-| Runtime and package manager | Node.js 26.14.0 LTS, pnpm 12.26.0 (pinned) |
+| Runtime and package manager | Development: Node.js 26.14.0 LTS, pnpm 12.26.0 (pinned); published packages: Node.js 24 or later |
 | Language and modules | TypeScript 5.9.3, strict mode, ESM/NodeNext |
+| CLI arguments and presentation | Commander, picocolors |
 | Workspace and tasks | pnpm Workspaces and Catalogs, Turborepo |
 | Quality | ESLint, typescript-eslint, TSDoc syntax validation, Vitest |
 | Versioning and distribution | Changesets, independent SemVer, npm (not yet published) |
@@ -101,6 +144,9 @@ catalog and lockfile. Registry packaging uses Node's standard library.
 nardini-engineering-standards/
 ├── .changeset/                  # Independent release intent and configuration
 ├── .github/workflows/           # CI, release PRs, gated manual publication
+├── specs/                      # Disposable development work items
+├── specifications/             # Normative assessment protocol
+├── schemas/v1/                 # Canonical Draft 2020-12 structure
 ├── standards/                  # Canonical Engineering Standards
 ├── rules/                      # Canonical Agent Rules
 ├── skills/                     # Canonical Agent Skills
@@ -127,23 +173,43 @@ nardini-engineering-standards/
 
 ## Development
 
-Install Node.js **26.14.0** using a version manager supporting `.node-version` or
-`.nvmrc`, and install **pnpm 12.26.0** using the
+Development always uses the pinned Node.js **26.14.0** through
+[nvm](https://github.com/nvm-sh/nvm) and `.nvmrc`; pnpm enforces it with
+`engineStrict`, so installation fails on any other version. Install
+**pnpm 12.26.0** using the
 [official pnpm installation instructions](https://pnpm.io/installation).
 From the repository root:
 
 ```bash
+nvm install
+nvm use
 pnpm install --frozen-lockfile
-pnpm validate
+pnpm validate:contracts
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:scripts
+pnpm build
+pnpm validate:registry
+pnpm validate:repository
 ```
+
+Published packages accept Node.js 24 or later. CI builds with the pinned version,
+then runs `pnpm test:runtime` (`scripts/smoke-packages.mjs`) on Node.js 24 against
+the prebuilt packages, without pnpm or the TypeScript toolchain.
 
 | Command | Behavior |
 | --- | --- |
+| `pnpm generate:contracts` | Regenerate checked-in TypeScript contracts from local schemas. |
+| `pnpm validate:contracts` | Reject stale generated types without rewriting them. |
 | `pnpm build` | Build engine packages in dependency order and generate the Registry. |
 | `pnpm lint` | Lint source, tests, and scripts; reject invalid TSDoc syntax. |
 | `pnpm typecheck` | Strictly check TypeScript source and tests. |
-| `pnpm test` | Build prerequisites, run Vitest, and run repository release safety tests. |
-| `pnpm validate` | Run lint, types, tests, builds, Registry integrity, and repository boundary checks. |
+| `pnpm test` | Build prerequisites and run package tests with Vitest. |
+| `pnpm test:scripts` | Run repository release safety tests. |
+| `pnpm test:runtime` | Exercise prebuilt core and CLI on the current Node.js; requires a prior build. |
+| `pnpm validate:registry` | Build the Registry and verify its integrity without caching the check. |
+| `pnpm validate:repository` | Check repository boundaries, independent release configuration, and that nothing links to disposable work items. |
 | `pnpm changeset` | Record affected packages and release intent interactively. |
 | `pnpm version-packages` | Apply pending version changes and package changelogs; modifies files. |
 
@@ -154,8 +220,32 @@ node packages/nes-cli/dist/index.js --help
 node packages/nes-cli/dist/index.js version
 ```
 
-Only help and engine version reporting work today. Unsupported commands exit 1.
+Only help and engine version reporting work today. Unsupported commands exit 64.
 No public installation command is provided because the packages are unreleased.
+
+### CLI implementation
+
+Use [Commander](https://github.com/tj/commander.js) in `packages/nes-cli` for
+argument parsing, subcommands, generated help, and usage diagnostics. Running
+`nes` without arguments prints help; `nes --version` and `nes version` report the
+engine version and unresolved Registry. Invalid invocations exit 64 (`EX_USAGE`)
+with Commander diagnostics and help on stderr, distinct from operational failure
+(1), non-compliance (2) and undetermined compliance (3). Help and version output go to stdout and exit 0.
+Planned consumer commands remain unsupported.
+
+Use [picocolors](https://github.com/alexeyraspopov/picocolors) for presentation:
+the engine version is highlighted and usage errors are red when the corresponding
+output stream is a terminal with color support. Redirected output stays plain,
+even with `FORCE_COLOR`; setting `NO_COLOR` disables styling. Keep domain behavior
+in `nes-core`, independent of these CLI libraries.
+
+When implementing the first interactive flow, use
+[`@inquirer/prompts`](https://github.com/SBoudrias/Inquirer.js) for questions,
+selections, and confirmations. Add it as a CLI dependency at that time; it is not
+installed yet. Provide equivalent flags for unattended execution, and do not
+start prompts without an interactive terminal. Define cancellation and missing
+input behavior explicitly so CI and agent invocations cannot hang waiting for
+answers.
 
 Turborepo schedules dependency-aware builds and parallel package tasks and caches
 local results. Registry build and test inputs explicitly include the canonical
@@ -290,7 +380,8 @@ configuration packages, and a documentation portal require concrete needs first.
 Read [AGENTS.md](AGENTS.md), preserve unrelated changes, keep source and documentation
 in English, and implement focused contributions with appropriate tests. Explain
 non-obvious contracts in TSDoc without declaration coverage targets. Run
-`pnpm validate`, inspect the diff, and include changesets for affected distributions.
+each check listed under Development, inspect the diff, and include changesets for
+affected distributions. GitHub Actions runs each check in a separate named step.
 Document skipped checks and human review requirements honestly. The complete
 TypeScript Documentation Standard will be a separate distributable contribution.
 

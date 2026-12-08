@@ -1,0 +1,8 @@
+schemaVersion: '1.0.0'
+id: typescript
+version: '1.0.0'
+title: TypeScript Engineering Standard
+aliases: [ts]
+requirements:
+  - requirements/documentation/tsdoc-syntax.yaml
+  - requirements/documentation/semantic-value.yaml

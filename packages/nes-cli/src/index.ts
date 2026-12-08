@@ -8,6 +8,8 @@ const useColor = !Object.hasOwn(process.env, 'NO_COLOR') && pc.isColorSupported;
 const outputColors = pc.createColors(useColor && Boolean(process.stdout.isTTY));
 const errorColors = pc.createColors(useColor && Boolean(process.stderr.isTTY));
 const versionOutput = `NES engine ${outputColors.cyan(engineVersion)}\nRegistry: not resolved`;
+/** EX_USAGE from sysexits: distinct from operational failure (1), non-compliance (2) and undetermined (3). */
+const USAGE_ERROR = 64;
 
 const program = new Command()
   .name('nes')
@@ -34,6 +36,6 @@ try {
   }
 } catch (error) {
   if (!(error instanceof CommanderError)) throw error;
-  // Help and version are successful exits; parser failures remain failures.
-  process.exitCode = error.exitCode;
+  // Help and version are successful exits; every parser failure is a usage error.
+  process.exitCode = error.exitCode === 0 ? 0 : USAGE_ERROR;
 }

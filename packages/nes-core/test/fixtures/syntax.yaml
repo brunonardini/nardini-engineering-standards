@@ -1,0 +1,23 @@
+schemaVersion: '1.0.0'
+id: TS-DOC-001
+title: Valid TSDoc Syntax
+category: documentation
+level: MUST
+severity: low
+description: TypeScript documentation comments must conform to the applicable TSDoc syntax configuration.
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: syntax
+      type: deterministic
+      purpose: verification
+      check: typescript.documentation.syntax
+recommendation:
+  summary: Correct invalid TSDoc syntax.
+  guidance: Use supported tags and valid documentation syntax.
+references:
+  - type: standard
+    target: typescript/documentation.md#tsdoc-syntax
+  - type: external
+    target: https://tsdoc.org/

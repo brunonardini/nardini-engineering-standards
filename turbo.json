@@ -65,7 +65,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/LICENSE",
-        "$TURBO_ROOT$/scripts/copy-license.mjs"
+        "$TURBO_ROOT$/scripts/copy-license.mjs",
+        "$TURBO_ROOT$/scripts/clean-dist.mjs"
       ],
       "outputs": [
         "dist/**",
@@ -79,11 +80,34 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/LICENSE",
-        "$TURBO_ROOT$/scripts/copy-license.mjs"
+        "$TURBO_ROOT$/scripts/copy-license.mjs",
+        "$TURBO_ROOT$/scripts/clean-dist.mjs",
+        "$TURBO_ROOT$/schemas/**"
       ],
       "outputs": [
         "dist/**",
         "LICENSE"
+      ]
+    },
+    "@nardini/nes-core#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/schemas/**"
+      ]
+    },
+    "@nardini/nes-core#test": {
+      "dependsOn": [
+        "build"
+      ],
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/schemas/**",
+        "$TURBO_ROOT$/specifications/**"
       ]
     }
   }

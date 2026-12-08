@@ -14,12 +14,15 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:scripts": "node --test scripts/*.test.mjs",
+    "test:runtime": "node scripts/smoke-packages.mjs",
     "validate:registry": "turbo run validate:registry",
     "validate:repository": "node scripts/validate-repository.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install --lockfile-only",
     "release": "node scripts/release.mjs .tools/release-bundle",
-    "release:prepare": "node scripts/prepare-release.mjs"
+    "release:prepare": "node scripts/prepare-release.mjs",
+    "generate:contracts": "pnpm --filter @nardini/nes-core generate:contracts",
+    "validate:contracts": "pnpm --filter @nardini/nes-core validate:contracts"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",

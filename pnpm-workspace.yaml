@@ -5,6 +5,11 @@ catalog:
   '@changesets/cli': 3.1.0
   '@eslint/js': 10.0.1
   '@types/node': 26.6.11
+  ajv: 8.18.0
+  ajv-formats: 3.0.1
+  yaml: 2.9.1
+  json-schema-to-typescript: 16.0.0
+  npm-run-all2: 9.1.0
   commander: 15.1.0
   eslint: 10.16.0
   eslint-plugin-tsdoc: 0.5.4
@@ -22,5 +27,7 @@ minimumReleaseAgeExclude:
   - '@turbo/windows-64@2.11.14'
   - '@turbo/windows-arm64@2.11.14'
   - turbo@2.11.14
+
+engineStrict: true
 
 strictPeerDependencies: true

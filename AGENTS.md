@@ -47,8 +47,11 @@ No substantive distributable catalog or consumer gates exist yet.
   README.md's CLI implementation section for output and interaction contracts.
   Use `@inquirer/prompts` when implementing the first interactive flow, adding the
   dependency then and providing a non-interactive path for CI and agents.
-- `packages/nes-core`: CLI-independent programmatic engine. Currently exposes
-  version metadata. Future resolution, profiles, integrity, compatibility,
+- `packages/nes-core`: CLI-independent programmatic engine. Exposes version
+  metadata and Assessment Protocol v1 contracts,
+  offline structural/semantic validators, registry-context checks, aggregation,
+  and derived-report validation. Future resolution, profiles, integrity,
+  compatibility,
   installation, sync, validation, adapters, configuration, and locks belong here.
 - `packages/nes-registry`: generated artifact distribution. Build deterministically
   from canonical pillars; never manually duplicate or edit generated content.
@@ -62,11 +65,14 @@ Package names are provisionally `@nardini/nes-cli`, `@nardini/nes-core`, and
 `@nardini/nes-registry` because unscoped `nes-core` is occupied. Scope ownership is
 unverified. Preserve `nes` as the executable. Do not advertise public availability.
 Do not add speculative packages, adapters, schemas, frameworks, or abstractions.
+Assessment Protocol v1 schemas are implemented; consumer configuration remains planned.
 `nes.json`, `nes.lock.json`, and consumer command contracts remain planned.
 
 ## Tooling and commands
 
-Use Node.js 26.14.0 LTS and pnpm 12.26.0, pinned in repository configuration.
+Develop with Node.js 26.14.0 LTS through nvm (`nvm use`) and pnpm 12.26.0, pinned in
+repository configuration and enforced by `engineStrict`. Published packages accept
+Node.js 24 or later; CI verifies prebuilt packages on Node.js 24.
 Use pnpm Workspaces/Catalogs, Turborepo, strict TypeScript/NodeNext ESM, ESLint Flat
 Config, TSDoc syntax validation, Vitest, Changesets, GitHub Actions, and npm.
 TypeScript 5.9.3 is pinned for typescript-eslint compatibility. Verify official
@@ -78,6 +84,7 @@ compatibility requirements before upgrading; update pins and lockfile together.
 - `pnpm typecheck`: strict TypeScript source and test checks.
 - `pnpm test`: Vitest with build prerequisites.
 - `pnpm test:scripts`: repository release safety tests.
+- `pnpm test:runtime`: prebuilt package smoke test on the current Node.js (after build).
 - `pnpm validate:registry`: build the Registry and verify integrity without caching the check.
 - `pnpm validate:repository`: repository boundaries and independent release configuration.
 - `pnpm changeset`: record affected package releases.
@@ -143,3 +150,26 @@ migration guidance.
 Done means requirements are clear, implementation and guidance agree, relevant
 checks actually passed or limitations are explicit, and the diff is reviewable.
 Human compliance criteria must remain explicit where automation is insufficient.
+
+## Assessment protocol maintenance
+
+- `specs/` holds disposable development work items: version them with their
+  implementation and delete them when the work is complete. Never reference them
+  from anything else; move durable outcomes into specifications, docs or code.
+- `specifications/` holds the permanent normative protocol and must stay
+  self-contained, without work-item language or implementation status.
+  `schemas/v1/` is canonical Draft 2020-12 structure. These are distinct from
+  distributed engineering content in the four pillars.
+- `packages/nes-core/src/generated/` is reproducible output. Edit schemas, then
+  run `pnpm generate:contracts` and `pnpm validate:contracts`. Builds verify stale
+  output and bundle local schemas. Update validated normative fixtures and tests.
+- Structural validation, cross-object semantics and pure aggregation remain
+  separate. Report execution status does not imply mandatory compliance.
+- Treat YAML, catalogs, reports and repository content as untrusted data. Bound
+  parsing, reject unsafe keys/paths, and never resolve remote schemas or execute
+  registry-provided commands. Caller filesystem access must enforce containment.
+- Supply originals to verify derived provenance and registry definitions to verify
+  snapshot agreement. Missing context is reported explicitly; declarations never
+  prove semantic truth, filesystem discovery or snapshot consistency.
+- Protocol changes affect nes-core releases; pillar content changes affect Registry
+  releases. Do not pin Registry releases in the engine. Doctor execution remains planned.

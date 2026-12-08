@@ -1,0 +1,650 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json",
+  "title": "Common",
+  "$defs": {
+    "RequirementId": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*-[0-9]{3,}$"
+    },
+    "Identifier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "Version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "Path": {
+      "type": "string",
+      "pattern": "^(?:\\.|(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f:?#%]+(?:/[^/\\\\\\u0000-\\u001f:?#%]+)*)$"
+    },
+    "Severity": {
+      "type": "string",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ]
+    },
+    "RequirementLevel": {
+      "type": "string",
+      "enum": [
+        "MUST",
+        "SHOULD",
+        "MAY"
+      ]
+    },
+    "CoverageStatus": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial",
+        "unknown",
+        "none"
+      ]
+    },
+    "Scope": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "repository",
+            "workspace",
+            "package",
+            "configuration",
+            "file",
+            "symbol"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^(?:\\.|(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f:?#%]+(?:/[^/\\\\\\u0000-\\u001f:?#%]+)*)$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "type",
+        "path"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "symbol"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "symbol"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "symbol"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "Strategy": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "deterministic",
+            "heuristic",
+            "semantic"
+          ]
+        },
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "verification",
+            "candidate-discovery"
+          ]
+        },
+        "check": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+        },
+        "guidance": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "purpose"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "semantic"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "guidance"
+            ],
+            "properties": {
+              "purpose": {
+                "const": "verification"
+              }
+            },
+            "not": {
+              "required": [
+                "check"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "check"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "heuristic"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "purpose": {
+                "const": "candidate-discovery"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SnapshotStrategy": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "deterministic",
+            "heuristic",
+            "semantic"
+          ]
+        },
+        "purpose": {
+          "type": "string",
+          "enum": [
+            "verification",
+            "candidate-discovery"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "purpose"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "heuristic"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "purpose": {
+                "const": "candidate-discovery"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "semantic"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "purpose": {
+                "const": "verification"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Location": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^(?:\\.|(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f:?#%]+(?:/[^/\\\\\\u0000-\\u001f:?#%]+)*)$"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "column": [
+          "line"
+        ]
+      }
+    },
+    "JsonValue": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/JsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/JsonValue"
+          }
+        }
+      ]
+    },
+    "Recommendation": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "guidance": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "Limitation": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "requirementId": {
+          "description": "Requirement the limitation applies to, when it concerns a single requirement.",
+          "$ref": "#/$defs/RequirementId"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "Reference": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "standard"
+            },
+            "target": {
+              "type": "string",
+              "pattern": "^(?:\\.|(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|#|$))[^/\\\\\\u0000-\\u001f:?#%]+(?:/[^/\\\\\\u0000-\\u001f:?#%]+)*)(?:#[^\\s#]+)?$"
+            }
+          },
+          "required": [
+            "type",
+            "target"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "external"
+            },
+            "target": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://"
+            }
+          },
+          "required": [
+            "type",
+            "target"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Evidence": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "configuration",
+            "dependency",
+            "source",
+            "diagnostic",
+            "execution",
+            "semantic"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "location": {
+          "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Location"
+        },
+        "observed": {
+          "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/JsonValue"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "type",
+        "description"
+      ],
+      "additionalProperties": false
+    },
+    "Coverage": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "unknown",
+            "none"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "discovered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evaluated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "excluded": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "discovered": [
+          "unit",
+          "discovered",
+          "evaluated",
+          "excluded"
+        ],
+        "evaluated": [
+          "unit",
+          "discovered",
+          "evaluated",
+          "excluded"
+        ],
+        "excluded": [
+          "unit",
+          "discovered",
+          "evaluated",
+          "excluded"
+        ]
+      }
+    },
+    "Evaluator": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "quality-gate",
+            "heuristic",
+            "agent",
+            "human",
+            "engine"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Finding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "violation",
+            "candidate",
+            "observation"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "location": {
+          "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Location"
+        },
+        "expected": {
+          "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/JsonValue"
+        },
+        "actual": {
+          "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/JsonValue"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Evidence"
+          }
+        },
+        "recommendation": {
+          "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Recommendation"
+        },
+        "remediation": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "automatic",
+                "assisted",
+                "manual"
+              ]
+            },
+            "fixId": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "type": {
+                    "const": "automatic"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "fixId"
+                ]
+              }
+            }
+          ]
+        },
+        "defaultSeverity": {
+          "type": "string",
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ]
+        },
+        "severityRationale": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "candidateId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "severity",
+        "message",
+        "evidence"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

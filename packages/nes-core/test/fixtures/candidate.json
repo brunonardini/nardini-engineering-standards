@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "assessment-002",
+  "requirementId": "TS-DOC-002",
+  "strategyId": "redundancy-detection",
+  "status": "REVIEW_REQUIRED",
+  "scope": {
+    "type": "package",
+    "path": "packages/api"
+  },
+  "evaluator": {
+    "type": "heuristic",
+    "id": "typescript.documentation.redundancy",
+    "version": "1.0.0"
+  },
+  "findings": [
+    {
+      "id": "finding-002",
+      "kind": "candidate",
+      "severity": "low",
+      "message": "Potentially redundant documentation.",
+      "location": {
+        "file": "packages/api/src/users.ts",
+        "symbol": "getUserById",
+        "line": 24
+      },
+      "evidence": [
+        {
+          "type": "source",
+          "description": "The comment closely resembles the function name."
+        }
+      ]
+    }
+  ],
+  "evidence": [],
+  "coverage": {
+    "status": "complete",
+    "unit": "file",
+    "discovered": 120,
+    "evaluated": 120,
+    "excluded": 0
+  },
+  "limitations": [
+    {
+      "code": "SEMANTIC_REVIEW_REQUIRED",
+      "message": "Candidate discovery does not establish semantic compliance."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+schemaVersion: '1.0.0'
+id: TS-DOC-002
+title: Semantic Documentation Value
+category: documentation
+level: MUST
+severity: medium
+description: Documentation comments must provide meaningful information not easily inferred from names, signatures, types or surrounding code.
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: redundancy-detection
+      type: heuristic
+      purpose: candidate-discovery
+      check: typescript.documentation.redundancy
+    - id: semantic-review
+      type: semantic
+      purpose: verification
+      guidance:
+        - Evaluate whether comments add meaningful contextual information.
+        - Identify comments that merely restate code.
+        - Consider contracts, constraints and domain semantics.
+        - Do not classify uncertain cases as confirmed violations.
+recommendation:
+  summary: Remove or improve redundant documentation.
+references:
+  - type: standard
+    target: typescript/documentation.md#semantic-value

@@ -22,7 +22,7 @@ test.each(['', '--help', '-h'])('explains implemented functionality with %s', (a
 
 test.each(['init', 'install', 'sync', 'validate', 'update', 'list', 'version extra', '--unknown', 'version --unknown', '--version=extra'])('rejects unsupported invocation %s', (command) => {
   const result = spawnSync(process.execPath, [entry, ...command.split(' ')], { encoding: 'utf8' });
-  expect(result.status).toBe(1);
+  expect(result.status).toBe(64);
   expect(result.stderr).toContain('error:');
   expect(result.stderr).toContain('Usage: nes');
   expect(result.stdout).toBe('');
@@ -41,7 +41,7 @@ test.each([{}, { NO_COLOR: '1' }])('keeps redirected output plain with environme
       encoding: 'utf8',
       env: { ...process.env, FORCE_COLOR: '1', ...environment }
     });
-    expect(result.status).toBe(args[0] === '--unknown' ? 1 : 0);
+    expect(result.status).toBe(args[0] === '--unknown' ? 64 : 0);
     expect(result.stdout + result.stderr).not.toContain('\u001b[');
   }
 });

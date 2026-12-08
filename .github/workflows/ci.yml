@@ -23,6 +23,8 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Verify generated assessment contracts
+        run: pnpm validate:contracts
       - name: Lint
         run: pnpm lint
       - name: Typecheck
@@ -42,3 +44,9 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/check-changesets.mjs "$BASE_SHA"
+      # Development is pinned, but published packages declare a wider runtime range.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Verify prebuilt packages on the minimum supported Node.js
+        run: node scripts/smoke-packages.mjs

@@ -50,9 +50,9 @@ No substantive distributable catalog or consumer gates exist yet.
 - `packages/nes-core`: CLI-independent programmatic engine. Exposes version
   metadata and Assessment Protocol v1 contracts,
   offline structural/semantic validators, registry-context checks, aggregation,
-  and derived-report validation. Future resolution, profiles, integrity,
-  compatibility,
-  installation, sync, validation, adapters, configuration, and locks belong here.
+  and derived-report validation. Future discovery, Registry resolution and
+  caching, integrity, compatibility, diagnosis, validation, change planning and
+  opt-in configuration belong here.
 - `packages/nes-registry`: generated artifact distribution. Build deterministically
   from canonical pillars; never manually duplicate or edit generated content.
   Preserve sorted portable paths, byte integrity, and absence of timestamps.
@@ -65,8 +65,28 @@ Package names are provisionally `@nardini/nes-cli`, `@nardini/nes-core`, and
 `@nardini/nes-registry` because unscoped `nes-core` is occupied. Scope ownership is
 unverified. Preserve `nes` as the executable. Do not advertise public availability.
 Do not add speculative packages, adapters, schemas, frameworks, or abstractions.
-Assessment Protocol v1 schemas are implemented; consumer configuration remains planned.
-`nes.json`, `nes.lock.json`, and consumer command contracts remain planned.
+Assessment Protocol v1 schemas are implemented; consumer commands remain planned.
+
+## Consumer behavior constraints
+
+Apply these when implementing consumer commands; see README.md's roadmap.
+
+- Leave no traces in assessed projects. Stay stateless by default; never create
+  configuration, lock, cache or report files in a project. Configuration is
+  explicit opt-in (`--config` or the user configuration directory). Caches live in
+  the operating system cache directory. Send no telemetry; use the network only to
+  resolve Registry content and support offline mode.
+- `doctor` and `validate` are read-only; reports are written only to `--output`.
+- `install` and `fix` add no NES marks (banners, comments, fields, `@nardini/*`
+  dependencies, hooks), preserve project conventions, and produce minimal
+  idempotent diffs. Preview and confirm; support `--yes` and `--dry-run`; refuse a
+  dirty working tree without `--force`. Never wait for input without a terminal.
+- The CLI performs deterministic checks without API keys or LLMs. Skills consume
+  its JSON report, investigate only semantic and candidate work, and emit derived
+  reports validated by the CLI; they never reimplement deterministic checks.
+- Name skills after canonical domain IDs (`nes-doctor-typescript`). Skill
+  installation asks for the scope, recommends user scope, and assumes it without
+  a terminal.
 
 ## Tooling and commands
 

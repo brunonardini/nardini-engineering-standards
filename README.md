@@ -27,8 +27,8 @@ This repository contains the technical foundation, with no public NES releases:
   a SHA-256 manifest, and read-only distribution verification.
 - CI validation and release PR automation, with publication disabled by default.
 
-Consumer installation, synchronization, upgrades, validation, adapters, profiles,
-and a substantive standards catalog are planned. The pillar READMEs describe their
+Consumer diagnosis, validation, installation, automatic fixes, agent skill
+integration and a substantive standards catalog are planned. The pillar READMEs describe their
 responsibilities; they do not constitute an implemented compliance catalog.
 
 ## Four pillars
@@ -59,9 +59,10 @@ simplicity over premature abstraction. NES must comply with the standards it ado
 The **NES Engine** contains `packages/nes-cli` and `packages/nes-core`. The CLI owns
 argument handling and presentation, delegating domain behavior to the core. The
 core exposes engine version metadata, Assessment Protocol v1 contracts, offline
-validators, registry-context checks and pure aggregation. Future discovery, dependency and
-profile resolution, integrity verification, compatibility, installation,
-synchronization, validation, adapters, and configuration belong in the core.
+validators, registry-context checks and pure aggregation. Future project
+discovery, Registry resolution and caching, integrity verification,
+compatibility, diagnosis, validation, change planning for installation and fixes,
+and opt-in configuration belong in the core.
 The core must remain independent of CLI concerns.
 
 The **NES Registry**, `packages/nes-registry`, distributes canonical pillar content.
@@ -349,31 +350,47 @@ command; `pnpm release` is guarded and submits the prepared artifact to staging.
 
 ## Planned consumer interface and roadmap
 
-These commands describe future contracts, except the minimal version output above:
+These commands describe future contracts, except the minimal version output above.
+They accept a canonical domain ID or alias (`typescript`, `ts`) and
+`--category <category>`:
 
 | Command | Intended responsibility |
 | --- | --- |
-| `nes init` | Initialize project configuration. |
-| `nes install` | Install selected standards, profiles, and artifacts. |
-| `nes sync` | Reconcile the project with its locked desired state. |
-| `nes validate` | Verify artifact integrity and applicable requirements. |
-| `nes update` | Resolve and apply newer compatible artifact versions. |
-| `nes list` | Discover available or installed artifacts. |
+| `nes doctor <domain>` | Informational, read-only diagnosis; exits 0 when it completes, even with violations. |
+| `nes validate <domain>` | Same aggregation in enforcement mode for mandatory requirements; exits 2 when non-compliant, 3 when undetermined. |
+| `nes install <domain>` | Apply the configuration and tooling a standard requires. |
+| `nes fix <domain>` | Apply automatic remediations identified by `fixId`. |
+| `nes requirements` | List requirements and show their content and semantic guidance. |
+| `nes report` | Validate a derived report against its original and render reports. |
+| `nes skills install <domain>` | Install the domain's agent skill in the user or project scope. |
 | `nes version` | Eventually report engine and resolved Registry versions. |
 
-Future `nes.json` will declare desired state; `nes.lock.json` will record resolved
-versions and integrity. Their schemas are undecided. They must support reproducible
-installation, explicit resolution, compatibility checks, integrity, deterministic
-idempotent synchronization, and auditable upgrades. Installation, synchronization,
-and version upgrades remain separate operations. Preview changes, track managed
-artifacts separately from project content, preserve local edits, and surface
-conflicts before writes. Consumer validation must remain read-only and offer both
-human-readable and machine-readable results with CI-compatible statuses.
+**No traces in assessed projects.** NES is stateless by default: the selected
+standard is the desired state, and every run recomputes the difference. NES
+creates no configuration or lock file in a project; pinning versions requires a
+configuration the user passes explicitly or keeps in the user configuration
+directory. `doctor` and `validate` never write to the project, and reports are
+written only to an explicit `--output` path. Registry content and caches live in
+the operating system cache directory. NES sends no telemetry and uses the network
+only to resolve Registry content, with an offline mode. `install` and `fix` add
+no NES banners, comments, fields, dependencies or hooks; they follow the
+project's conventions and produce minimal, idempotent diffs, indistinguishable
+from the same change made by a person or another tool. They show the planned
+diff and ask for confirmation; `--yes` applies unattended, `--dry-run` writes
+nothing, and a dirty working tree is refused without `--force`.
 
-Next work includes canonical standards with stable IDs, corresponding rules and
-skills, executable consumer gates, a Registry resolution/compatibility contract,
-and incremental implementation of consumer commands. Agent adapters, dedicated
-configuration packages, and a documentation portal require concrete needs first.
+**CLI and agent skills.** The CLI performs every deterministic check without API
+keys, LLMs or token cost. Agent skills (for example `nes-doctor-typescript`)
+read the CLI's JSON report, investigate only semantic requirements and heuristic
+candidates, and produce a derived report that the CLI validates. The Assessment
+Protocol rejects derived reports that add non-semantic assessments, so skills
+complement the CLI instead of reimplementing it.
+
+Next work includes canonical standards with stable IDs (starting with
+TypeScript/TSDoc), corresponding rules and skills, executable consumer gates, a
+Registry resolution and change-plan contract, and incremental implementation of
+these commands. Agent adapters, dedicated configuration packages, and a
+documentation portal require concrete needs first.
 
 ## Contributing
 

@@ -1,14 +1,15 @@
 # NES Assessment Protocol 1.0.0
 
 The Assessment Protocol defines the contracts shared by every NES engineering
-standard: what must be assessed, what an assessment observed, and what is known
-about an assessed project. Every domain, language and tool uses the same
+standard: what must be assessed, what an assessment observed, what is known
+about an assessed project, and which changes an operation intends to make. Every domain, language and tool uses the same
 contracts, and every producer and consumer (CLI, agent skill, human reviewer or
 integration) exchanges data through them.
 
 - [Engineering Requirement](engineering-requirement.md): canonical obligations and catalogs.
 - [Assessment Result](assessment-result.md): scoped observations and provenance.
 - [Diagnostic Report](diagnostic-report.md): planned work, aggregation and derived integrity.
+- [Change Plan](change-plan.md): reviewable, traceable file changes and their application.
 
 JSON Schema Draft 2020-12 in `schemas/v1/` is canonical for structure. These
 specifications define the behavioral semantics that schemas cannot express.
@@ -25,7 +26,7 @@ optional practice.
 
 ### Versions and compatibility
 
-All three root contracts and the catalog carry `schemaVersion: "1.0.0"`. Published
+All root contracts and the catalog carry `schemaVersion: "1.0.0"`. Published
 contract versions use SemVer. Engine, Registry and domain standard versions are
 recorded independently of the contract version. The `v1` schema directory denotes
 the major contract family.

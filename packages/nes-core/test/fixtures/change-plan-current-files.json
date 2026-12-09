@@ -1,0 +1,5 @@
+{
+  "package.json": "{\n  \"name\": \"example-api\",\n  \"private\": true,\n  \"devDependencies\": {\n    \"typescript\": \"5.9.3\"\n  }\n}\n",
+  "eslint.config.js": null,
+  "packages/api/src/users.ts": "/**\n * Finds a user by identifier.\n * @return The user, when found.\n */\nexport function getUserById(id: string): User | undefined {\n  return users.get(id);\n}\n"
+}

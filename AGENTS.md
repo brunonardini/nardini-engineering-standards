@@ -50,7 +50,7 @@ No substantive distributable catalog or consumer gates exist yet.
 - `packages/nes-core`: CLI-independent programmatic engine. Exposes version
   metadata and Assessment Protocol v1 contracts,
   offline structural/semantic validators, registry-context checks, aggregation,
-  and derived-report validation. Future discovery, Registry resolution and
+  derived-report validation, and Change Plan validation and display diffs. Future discovery, Registry resolution and
   caching, integrity, compatibility, diagnosis, validation, change planning and
   opt-in configuration belong here.
 - `packages/nes-registry`: generated artifact distribution. Build deterministically

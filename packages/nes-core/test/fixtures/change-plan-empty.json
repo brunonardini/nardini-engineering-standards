@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plan-003",
+  "kind": "install",
+  "domain": "python",
+  "versions": {
+    "engine": "1.0.0",
+    "registry": "1.0.0",
+    "standards": {
+      "python": "1.0.0"
+    }
+  },
+  "changes": [],
+  "instructions": []
+}

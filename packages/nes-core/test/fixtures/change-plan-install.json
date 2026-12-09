@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plan-001",
+  "kind": "install",
+  "domain": "typescript",
+  "versions": {
+    "engine": "1.0.0",
+    "registry": "1.0.0",
+    "standards": {
+      "typescript": "1.0.0"
+    }
+  },
+  "changes": [
+    {
+      "path": "eslint.config.js",
+      "operation": "create",
+      "before": null,
+      "content": "import tsdoc from 'eslint-plugin-tsdoc';\n\nexport default [{ files: ['**/*.ts'], plugins: { tsdoc }, rules: { 'tsdoc/syntax': 'error' } }];\n",
+      "after": {
+        "sha256": "b033c3c49af8445bb58bcc1b628fc93376aaf936687b64d19d1350a0553b4eb5"
+      },
+      "reasons": [
+        {
+          "requirementId": "TS-DOC-001"
+        }
+      ]
+    },
+    {
+      "path": "package.json",
+      "operation": "modify",
+      "before": {
+        "sha256": "d084d5f10366f61aa01f37c04f7aa6fa34f3dc45376efa4e32c47377beab662e"
+      },
+      "content": "{\n  \"name\": \"example-api\",\n  \"private\": true,\n  \"devDependencies\": {\n    \"eslint\": \"10.16.0\",\n    \"eslint-plugin-tsdoc\": \"0.5.4\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n",
+      "after": {
+        "sha256": "6222916a472e75453716fe98a382fffe31d6fad9659ce0f795de3957a50d4ae2"
+      },
+      "reasons": [
+        {
+          "requirementId": "TS-DOC-001"
+        }
+      ]
+    }
+  ],
+  "instructions": [
+    {
+      "type": "command",
+      "description": "Install the added development dependencies.",
+      "command": "pnpm install"
+    }
+  ]
+}

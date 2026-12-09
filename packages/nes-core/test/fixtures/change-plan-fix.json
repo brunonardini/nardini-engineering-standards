@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plan-002",
+  "kind": "fix",
+  "domain": "typescript",
+  "versions": {
+    "engine": "1.0.0",
+    "registry": "1.0.0",
+    "standards": {
+      "typescript": "1.0.0"
+    }
+  },
+  "source": {
+    "reportId": "report-001"
+  },
+  "changes": [
+    {
+      "path": "packages/api/src/users.ts",
+      "operation": "modify",
+      "before": {
+        "sha256": "942ea77549c2bd5bd430ba34a9c30ff151c0f05142555aff97ef036356cf3e2f"
+      },
+      "content": "/**\n * Finds a user by identifier.\n * @returns The user, when found.\n */\nexport function getUserById(id: string): User | undefined {\n  return users.get(id);\n}\n",
+      "after": {
+        "sha256": "9df8a8b375d3a3e52e7eff533feccefb773e9c4911181544c29be3412d78239c"
+      },
+      "reasons": [
+        {
+          "requirementId": "TS-DOC-001",
+          "fixId": "typescript.documentation.syntax",
+          "findingId": "finding-001"
+        }
+      ]
+    }
+  ],
+  "instructions": []
+}

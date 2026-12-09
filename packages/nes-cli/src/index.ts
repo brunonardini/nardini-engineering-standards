@@ -20,7 +20,7 @@ const program = new Command()
   .configureOutput({
     outputError: (message, write) => write(errorColors.red(message))
   })
-  .addHelpText('after', '\nOnly help and engine version reporting are implemented.\nPlanned: doctor, validate, install, fix, requirements, report, and skills.')
+  .addHelpText('after', '\nOnly help and engine version reporting are implemented.\nPlanned: doctor, validate, install, fix, apply, requirements, report, and skills.')
   .exitOverride();
 
 program.command('version')

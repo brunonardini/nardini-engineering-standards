@@ -17,11 +17,11 @@ test.each(['', '--help', '-h'])('explains implemented functionality with %s', (a
   expect(result.status).toBe(0);
   expect(result.stdout).toContain('Usage: nes');
   expect(result.stdout).toContain('Only help and engine version');
-  expect(result.stdout).toContain('Planned: doctor, validate, install, fix, requirements, report, and skills.');
+  expect(result.stdout).toContain('Planned: doctor, validate, install, fix, apply, requirements, report, and skills.');
   expect(result.stderr).toBe('');
 });
 
-test.each(['doctor', 'doctor ts', 'validate', 'install', 'fix', 'requirements', 'report', 'skills', 'init', 'sync', 'version extra', '--unknown', 'version --unknown', '--version=extra'])('rejects unsupported invocation %s', (command) => {
+test.each(['doctor', 'doctor ts', 'validate', 'install', 'fix', 'apply', 'requirements', 'report', 'skills', 'init', 'sync', 'version extra', '--unknown', 'version --unknown', '--version=extra'])('rejects unsupported invocation %s', (command) => {
   const result = spawnSync(process.execPath, [entry, ...command.split(' ')], { encoding: 'utf8' });
   expect(result.status).toBe(64);
   expect(result.stderr).toContain('error:');

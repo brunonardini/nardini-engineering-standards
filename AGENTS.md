@@ -80,7 +80,13 @@ Apply these when implementing consumer commands; see README.md's roadmap.
 - `install` and `fix` add no NES marks (banners, comments, fields, `@nardini/*`
   dependencies, hooks), preserve project conventions, and produce minimal
   idempotent diffs. Preview and confirm; support `--yes` and `--dry-run`; refuse a
-  dirty working tree without `--force`. Never wait for input without a terminal.
+  dirty working tree or a project without Git unless `--force` is given; exit 4
+  when the user declines. Never wait for input without a terminal.
+- Never run the project's package manager or other project code. `install` edits
+  dependency manifests and prints the command for the user to run.
+- Fetch the Registry as the `@nardini/nes-registry` npm tarball over HTTPS without
+  executing npm; verify npm integrity and manifest hashes, and enforce extraction
+  containment, before caching.
 - The CLI performs deterministic checks without API keys or LLMs. Skills consume
   its JSON report, investigate only semantic and candidate work, and emit derived
   reports validated by the CLI; they never reimplement deterministic checks.

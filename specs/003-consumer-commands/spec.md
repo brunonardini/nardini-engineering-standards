@@ -68,6 +68,20 @@ Each decision below was confirmed by the repository owner on 2026-12-08.
 | D19 | Skills are named after the canonical domain ID (`nes-doctor-typescript`). Aliases exist only in the CLI; the skill description mentions them for activation. |
 | D20 | Installing skills asks the user for the scope and recommends the user scope (the agent host's user skills directory). Project scope is available on request. Without an interactive terminal, the user scope is assumed and reported in the output. |
 
+### 2.5 Resolved open questions
+
+The repository owner answered the work item's open questions after the initial
+design review.
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| D21 | Change-plan form | **Change Plan v1** is a versioned contract: a fourth specification in `specifications/` with a Draft 2020-12 schema in `schemas/v1/`. `install` and `fix` emit it with `--dry-run --format json`, so agents and humans can review it before `--yes`. `nes-core` validates it structurally and semantically. |
+| D22 | Dependency installation | `install` only edits the dependency manifest, using the versions the standard defines, and prints the package-manager command the user should run (for example `pnpm install`). NES never runs the package manager or any other project code, so the project's lifecycle scripts never execute. |
+| D23 | Projects without Git | Without a Git working tree, `install` and `fix` refuse to write (exit `1`) and explain why; `--force` accepts the risk. `--dry-run` always works. NES creates no backups, which would be traces. |
+| D24 | Declined confirmation | Declining the confirmation exits `4` ("cancelled by the user; nothing changed"), distinct from success (`0`) and operational failure (`1`). Interruption with Ctrl+C follows the `130` convention. |
+| D25 | Registry transport | The CLI downloads the `@nardini/nes-registry` tarball directly from the npm registry over HTTPS, without executing npm. It verifies the npm `sha512` integrity and the Registry manifest's SHA-256 values before caching, and it honors the registry URL and proxy the user configured for npm, so company mirrors work. |
+| D26 | Supported agent hosts | `skills install` supports Claude Code and OpenAI Codex first. Their user and project skill directories are confirmed against each host's official documentation during implementation. |
+
 ## 3. Command contracts
 
 All commands are implemented in `nes-core` and presented by `nes-cli`. Names
@@ -85,6 +99,7 @@ in this section are proposals unless they appear in a decision above.
 | `--offline` | all | Never access the network; fail with exit 1 if the required content is not cached or local. |
 | `--yes`, `--dry-run`, `--force` | install, fix | See D7–D9. |
 | `--scope <user\|project>` | skills install | See D20. |
+| `--host <claude-code\|codex>` | skills install | Target agent host (D26). Asked interactively when omitted; required without a terminal when more than one host is detected. |
 
 ### 3.2 Exit codes
 
@@ -93,8 +108,13 @@ operational failure, `2` non-compliance (enforcement), `3` undetermined
 compliance (enforcement), `64` usage error. For `install` and `fix`:
 
 - `0`: the plan was applied, or nothing needed to change.
-- `1`: operational failure, including a refused dirty working tree.
+- `1`: operational failure, including a refused dirty working tree or a project
+  without Git when `--force` is absent (D23).
+- `4`: the user declined the confirmation; nothing changed (D24).
 - `64`: invalid invocation, including `--yes` combined with `--dry-run`.
+- `130`: interrupted with Ctrl+C before writing.
+
+Change Plan v1 (D21) restates these codes normatively.
 
 ### 3.3 `nes doctor <domain>`
 
@@ -128,7 +148,14 @@ Both commands build a **change plan**, then follow D7–D9.
 - Writes preserve the project's conventions (D5). Unchanged files are never
   rewritten.
 
-The change plan needs its own contract before implementation (§7, Q1).
+The plan follows **Change Plan v1** (D21). Each change records at least the
+target path, the operation, the requirement and `fixId` (for `fix`) that justify
+it, and the resulting content or patch, so a reviewer can trace every write to a
+requirement. The specification work defines the exact fields.
+
+Dependencies follow D22: `install` edits the manifest with the versions the
+standard defines, then prints the package-manager command; the lockfile changes
+only when the user runs that command.
 
 ### 3.6 `nes requirements`
 
@@ -148,7 +175,8 @@ The change plan needs its own contract before implementation (§7, Q1).
 ### 3.8 `nes skills install <domain>`
 
 Installs the domain's agent skill from the Registry `skills/` pillar into the
-chosen scope (D20). Skills are copied byte-for-byte; NES adds nothing to them.
+chosen scope (D20) for Claude Code or OpenAI Codex (D26). Skills are copied
+byte-for-byte; NES adds nothing to them.
 
 ## 4. Registry resolution, cache and configuration
 
@@ -158,8 +186,15 @@ chosen scope (D20). Skills are copied byte-for-byte; NES adds nothing to them.
   `~/Library/Caches/nes` on macOS, `%LOCALAPPDATA%\nes\Cache` on Windows.
 - User configuration (D2): `$XDG_CONFIG_HOME/nes` or `~/.config/nes` on Linux,
   `~/Library/Application Support/nes` on macOS, `%APPDATA%\nes` on Windows.
-- Cached content is verified against the Registry manifest's SHA-256 values
-  before use. A mismatch discards the entry and reports it.
+- Transport (D25): the CLI fetches package metadata and the tarball of
+  `@nardini/nes-registry` from the npm registry over HTTPS and extracts it in
+  process, without executing npm or package scripts. It honors the npm registry
+  URL and proxy settings the user configured.
+- The tarball's npm `sha512` integrity is verified before extraction, and every
+  artifact is verified against the Registry manifest's SHA-256 values before use.
+  A mismatch discards the cache entry and reports it.
+- Extraction enforces containment: no absolute paths, traversal, links or
+  device files.
 
 ## 5. Agent skill workflow
 
@@ -193,22 +228,18 @@ falls back to performing deterministic checks itself.
 | Network | No request other than Registry resolution; `--offline` makes none. |
 | Derived report from a skill fixture | Accepted by `nes report validate`; a derived report that adds deterministic results is rejected. |
 | Skill installation without a TTY | Installs to user scope and reports the path. |
+| `install` with new dependencies | The manifest changes and the package-manager command is printed; no process is spawned. |
+| Project without Git | `install` and `fix` refuse with exit 1 unless `--force` is given; `--dry-run` works. |
+| Declined confirmation | Exit 4; the project tree is unchanged. |
+| `--dry-run --format json` | Emits a Change Plan v1 document that passes core validation. |
+| Registry tarball | Integrity mismatches, traversal entries and links are rejected; nothing outside the cache is written; npm is never executed. |
+| Skill hosts | Claude Code and OpenAI Codex fixtures receive byte-identical skills in the chosen scope. |
 
 ## 7. Open questions
 
-- **Q1. Change-plan contract.** Should the plan be a versioned schema
-  (alongside the protocol) so agents can review it before `--yes`?
-- **Q2. Dependency installation.** Should `install` only edit manifests and print
-  the package-manager command, or run the project's package manager? Running it
-  executes the project's lifecycle scripts, which needs explicit authorization.
-- **Q3. Projects without Git.** How should `install` and `fix` protect
-  uncommitted work when there is no working tree to inspect?
-- **Q4. Declined confirmation.** Should declining the prompt exit `0` (nothing
-  changed) or a distinct code?
-- **Q5. Registry transport.** Resolve the `@nardini/nes-registry` npm tarball
-  directly from the npm registry, or use another distribution channel?
-- **Q6. Supported agent hosts.** Which hosts and user-scope directories does
-  `skills install` support first?
+- **Q7. Private registry authentication.** Honoring company mirrors (D25) may
+  require credentials from the user's npm configuration. Decide whether and how
+  the CLI reads them without exposing or copying secrets.
 
 ## 8. Out of scope
 
@@ -218,7 +249,8 @@ falls back to performing deterministic checks itself.
 
 ## 9. Execution order
 
-1. Resolve the open questions and specify the change-plan contract.
+1. Specify Change Plan v1 (specification, schema, generated types, validators
+   and fixtures), following the Assessment Protocol's conventions.
 2. Implement Registry resolution and `requirements`, `report validate`,
    `report render`.
 3. Implement `doctor` and `validate` with the TypeScript/TSDoc standard as the

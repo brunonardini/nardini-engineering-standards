@@ -377,12 +377,18 @@ no NES banners, comments, fields, dependencies or hooks; they follow the
 project's conventions and produce minimal, idempotent diffs, indistinguishable
 from the same change made by a person or another tool. They show the planned
 diff and ask for confirmation; `--yes` applies unattended, `--dry-run` writes
-nothing, and a dirty working tree is refused without `--force`.
+nothing (and emits a versioned Change Plan with `--format json`), and a dirty
+working tree or a project without Git is refused without `--force`. Declining
+the confirmation exits 4. `install` edits dependency manifests and prints the
+package-manager command to run; NES never runs the package manager or other
+project code. Registry content comes from the `@nardini/nes-registry` npm
+tarball, downloaded over HTTPS without executing npm and verified before use.
 
 **CLI and agent skills.** The CLI performs every deterministic check without API
 keys, LLMs or token cost. Agent skills (for example `nes-doctor-typescript`)
 read the CLI's JSON report, investigate only semantic requirements and heuristic
-candidates, and produce a derived report that the CLI validates. The Assessment
+candidates, and produce a derived report that the CLI validates. Skill
+installation supports Claude Code and OpenAI Codex first. The Assessment
 Protocol rejects derived reports that add non-semantic assessments, so skills
 complement the CLI instead of reimplementing it.
 

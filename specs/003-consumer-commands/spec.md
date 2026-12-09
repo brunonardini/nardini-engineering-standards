@@ -97,7 +97,7 @@ in this section are proposals unless they appear in a decision above.
 | `--config <path>` | all | Load an explicit configuration (D2). |
 | `--registry <version\|path>` | all | Select a Registry version or a local Registry directory. |
 | `--offline` | all | Never access the network; fail with exit 1 if the required content is not cached or local. |
-| `--yes`, `--dry-run`, `--force` | install, fix | See D7–D9. |
+| `--yes`, `--dry-run`, `--force` | install, fix, apply | See D7–D9. |
 | `--scope <user\|project>` | skills install | See D20. |
 | `--host <claude-code\|codex>` | skills install | Target agent host (D26). Asked interactively when omitted; required without a terminal when more than one host is detected. |
 
@@ -157,14 +157,21 @@ Dependencies follow D22: `install` edits the manifest with the versions the
 standard defines, then prints the package-manager command; the lockfile changes
 only when the user runs that command.
 
-### 3.6 `nes requirements`
+### 3.6 `nes apply <plan.json>`
+
+Applies a saved Change Plan v1 exactly as reviewed, whether `install` or `fix`
+produced it. It validates the plan and its preconditions first, then follows
+D7–D9, D23 and D24 and the exit codes of §3.2. This lets a person or an agent
+review a `--dry-run --format json` plan and approve precisely what is written.
+
+### 3.7 `nes requirements`
 
 - `nes requirements list <domain> [--category <id>]` lists requirement IDs,
   titles, levels and categories.
 - `nes requirements show <id>... [--format json]` returns the full canonical
   requirements, including strategy `guidance` (D16).
 
-### 3.7 `nes report`
+### 3.8 `nes report`
 
 - `nes report validate <derived.json> --original <report.json>` runs
   `validateReport` with the original and the canonical requirements (D17). Exit
@@ -172,7 +179,7 @@ only when the user runs that command.
 - `nes report render <report.json> [--format text|markdown]` renders any valid
   report, original or derived (D18).
 
-### 3.8 `nes skills install <domain>`
+### 3.9 `nes skills install <domain>`
 
 Installs the domain's agent skill from the Registry `skills/` pillar into the
 chosen scope (D20) for Claude Code or OpenAI Codex (D26). Skills are copied
@@ -255,4 +262,4 @@ falls back to performing deterministic checks itself.
    `report render`.
 3. Implement `doctor` and `validate` with the TypeScript/TSDoc standard as the
    first domain.
-4. Implement `install`, `fix` and `skills install`.
+4. Implement `install`, `fix`, `apply` and `skills install`.

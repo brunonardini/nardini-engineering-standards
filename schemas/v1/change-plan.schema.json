@@ -1,0 +1,240 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nes.nardini.dev/schemas/1.0.0/change-plan.schema.json",
+  "title": "ChangePlan",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0",
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "install",
+        "fix"
+      ]
+    },
+    "domain": {
+      "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Identifier"
+    },
+    "versions": {
+      "type": "object",
+      "properties": {
+        "engine": {
+          "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Version"
+        },
+        "registry": {
+          "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Version"
+        },
+        "standards": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Identifier"
+          },
+          "additionalProperties": {
+            "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Version"
+          }
+        }
+      },
+      "required": [
+        "engine",
+        "registry",
+        "standards"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "reportId"
+      ],
+      "additionalProperties": false
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Change"
+      }
+    },
+    "instructions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Instruction"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Limitation"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "kind",
+    "domain",
+    "versions",
+    "changes",
+    "instructions"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Sha256": {
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "Reason": {
+      "type": "object",
+      "properties": {
+        "requirementId": {
+          "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/RequirementId"
+        },
+        "fixId": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+        },
+        "findingId": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "requirementId"
+      ],
+      "additionalProperties": false
+    },
+    "Change": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "Repository-relative file path; never the repository root.",
+          "allOf": [
+            {
+              "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Path"
+            },
+            {
+              "not": {
+                "const": "."
+              }
+            }
+          ]
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "create",
+            "modify",
+            "delete"
+          ]
+        },
+        "before": {
+          "description": "Hash of the file before the change; null when the file must not exist.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Sha256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content": {
+          "description": "Complete final UTF-8 content of the file.",
+          "type": "string"
+        },
+        "after": {
+          "$ref": "#/$defs/Sha256"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reason"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "path",
+        "operation",
+        "before",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "Instruction": {
+      "description": "An action for the user. Instructions are informational and never executed.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "command",
+            "manual"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "type",
+        "description"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "command"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "command"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "command"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

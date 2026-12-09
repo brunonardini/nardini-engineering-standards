@@ -58,7 +58,8 @@ simplicity over premature abstraction. NES must comply with the standards it ado
 
 The **NES Engine** contains `packages/nes-cli` and `packages/nes-core`. The CLI owns
 argument handling and presentation, delegating domain behavior to the core. The
-core exposes engine version metadata, Assessment Protocol v1 contracts, offline
+core exposes engine version metadata, Assessment Protocol v1 contracts (including
+Change Plan validation and diffs), offline
 validators, registry-context checks and pure aggregation. Future project
 discovery, Registry resolution and caching, integrity verification,
 compatibility, diagnosis, validation, change planning for installation and fixes,
@@ -86,7 +87,7 @@ scope ownership and naming before enabling publication. The executable stays `ne
 
 ## Assessment Protocol v1
 
-The [normative specifications](specifications/README.md) define three contracts:
+The [normative specifications](specifications/README.md) define four contracts:
 
 - **Engineering Requirement**: canonical YAML obligations, applicability and
   deterministic, heuristic or semantic strategies. The supporting domain catalog
@@ -95,6 +96,9 @@ The [normative specifications](specifications/README.md) define three contracts:
   provenance and explicit coverage.
 - **Diagnostic Report**: selected requirements and assessment plan, discovery,
   versions, preserved results, recomputed coverage and mandatory compliance.
+- **Change Plan**: the complete final content of each file an `install` or `fix`
+  intends to create, modify or delete, with prior-content hashes, requirement and
+  finding traceability, and instructions left to the user.
 
 Draft 2020-12 JSON Schemas in `schemas/v1/` generate the TypeScript exports of
 `@nardini/nes-core`. `validateStructure` rejects malformed and unsupported data.
@@ -105,7 +109,12 @@ requires the canonical requirement), `validateCatalogs` and `validateReport`
 check behavioral and cross-object invariants; `selectRequirements` reports unknown
 IDs as diagnostics. `aggregateReport` computes summary and strategy coverage from
 valid declarations with indexed lookups, so reports with tens of thousands of
-scopes stay fast; scope discovery remains a producer declaration. Schemas are
+scopes stay fast; scope discovery remains a producer declaration.
+`validateChangePlan` checks Change Plan operations, hashes, size limits, path
+collisions and traceability, and, with supplied context, requirement references,
+source-report findings, preconditions and line-ending preservation.
+`diffChangePlan` derives the deterministic unified diff shown before applying a
+plan. Schemas are
 compiled on first validation, so importing the engine performs no file access.
 Diagnostics include paths and codes. Missing original or canonical context produces
 explicit warnings, without claiming provenance or snapshot verification.
@@ -121,7 +130,8 @@ versions are independent. Examples in fixtures are illustrative, including Pytho
 no production TypeScript standard or check is installed. Edit schemas and normative
 semantics together, regenerate types, and run `pnpm validate:contracts` plus the
 normal quality gates. Tests validate normative examples against fixture data.
-No Doctor execution, AI integration, registry fetching or remediation is implemented.
+No Doctor execution, AI integration, registry fetching, plan production or plan
+application is implemented.
 
 ## Technology and repository layout
 
@@ -360,6 +370,7 @@ They accept a canonical domain ID or alias (`typescript`, `ts`) and
 | `nes validate <domain>` | Same aggregation in enforcement mode for mandatory requirements; exits 2 when non-compliant, 3 when undetermined. |
 | `nes install <domain>` | Apply the configuration and tooling a standard requires. |
 | `nes fix <domain>` | Apply automatic remediations identified by `fixId`. |
+| `nes apply <plan.json>` | Apply a reviewed Change Plan exactly as approved. |
 | `nes requirements` | List requirements and show their content and semantic guidance. |
 | `nes report` | Validate a derived report against its original and render reports. |
 | `nes skills install <domain>` | Install the domain's agent skill in the user or project scope. |

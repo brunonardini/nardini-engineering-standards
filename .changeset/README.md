@@ -13,5 +13,6 @@ Initial versions are unreleased. Release delivery is disabled by default and use
 npm staging: Changesets plans and packs eligible versions without OIDC, then an
 owner-approved isolated job submits prebuilt tarballs. Only the npm maintainer can
 approve public availability with 2FA. Do not enable direct publishing or use real
-staging as a local test. See the root README for ownership, protected environments,
-trusted publishing, manual CI on version PRs, and release enablement prerequisites.
+staging as a local test. See `RELEASING.md` for the release checklist, ownership, protected
+environments, trusted publishing, manual CI on version PRs, and release
+enablement prerequisites.

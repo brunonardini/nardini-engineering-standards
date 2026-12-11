@@ -185,6 +185,7 @@ nardini-engineering-standards/
 ├── scripts/                    # Repository validation and release guards
 ├── AGENTS.md
 ├── README.md
+├── RELEASING.md                # Release checklist and release automation
 ├── LICENSE
 ├── .editorconfig
 ├── .gitignore
@@ -297,91 +298,14 @@ published pillar content require a Registry changeset. CI checks for this on PRs
 Changes only to repository documentation do not require package releases unless
 they alter distributed content (pillar READMEs are distributed).
 
-Main-branch pushes run validation and Changesets release PR automation. A release
-PR applies only pending version increments and generates package changelogs.
-Versioning, building, validation, and publication are separate operations. A merge
-does not publish packages. GitHub must allow Actions to create pull requests for
-the version workflow to operate.
-
-Release delivery uses npm staging with OIDC. It never approves packages or makes
-staged versions publicly installable. Only the npm maintainer can approve them
-with 2FA. The GitHub owner is `brunonardini`; the npm owner is `megatroom`.
-
-1. Protect the GitHub `npm` environment: list only `brunonardini` as required
-   reviewer, allow only the `main` branch, and disable administrator bypass.
-   Leave self-review prevention off so the sole owner can approve their own dispatch.
-   Keep write/admin access limited to the owner and protect `main` with PRs and CI.
-2. Configure each package's [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/)
-   for `brunonardini/nardini-engineering-standards`, workflow `release.yml`,
-   environment `npm`. Allow staging only; disable direct publishing and unneeded
-   dist-tag permissions. Require 2FA and disallow traditional publishing tokens.
-   The owner reports creating the `nardini` npm organization; package permissions
-   and trusted publisher settings still require verification in npm.
-3. Configure initial package ownership before the first OIDC release. New packages
-   can be registered through [npm staging](https://docs.npmjs.com/staged-publishing/)
-   using an interactive local login and inspected tarballs; npm creates a public
-   placeholder, while the staged contents await approval. Use pnpm to pack the
-   workspace so internal dependency ranges are rewritten. Never create dummy releases
-   merely to test authentication. Initial local stages do not prove CI provenance.
-4. After verifying ownership, protected environments, and publishing permissions,
-   set the repository Actions variable `NES_PUBLISH_ENABLED=true`. Do not add an
-   `NPM_TOKEN`. The pinned Node distribution supplies npm 11.21.3; npm staging
-   requires npm 11.15.0 or later.
-5. Merge the version PR, then manually dispatch Release on `main` with `publish`
-   selected. Both the original actor and rerun actor must be `brunonardini`.
-   Pending changesets and initial `0.0.0` versions block preparation. This initial
-   release path supports stable versions tagged `latest`; prereleases need a
-   separately reviewed policy.
-6. The preparation job has read-only repository permissions and no OIDC. It runs
-   validation, asks Changesets for eligible versions, and packs dependency-ordered
-   tarballs. It uploads the packed plan, integrity values, and commit/run identity.
-   Packing runs in parallel, so preparation builds the workspace once in
-   dependency order first; engine packages' `prepack` only checks that `dist/`
-   exists and never rebuilds, which would race with dependent packages.
-   No eligible packages means the staging job is skipped. Planning queries npm and
-   is not cached; release jobs do not restore dependency or build caches.
-7. Approve the protected environment only after checking the preparation result.
-   A fresh staging runner downloads that exact artifact ID from the same workflow
-   run. It verifies the repository, commit, run ID, package allowlist, paths, hashes,
-   and packed metadata before sending any package. This runner installs no project
-   dependencies, runs no build/tests, and passes `--ignore-scripts` to npm.
-   Release runners require Node/npm and the system `tar` executable to inspect
-   packed metadata; GitHub-hosted Ubuntu runners provide this tooling.
-   Its only publishing command is `npm stage publish` on prebuilt tarballs.
-8. Review the staged packages as `megatroom` in npm and approve them with 2FA.
-   When core and CLI are released together, approve the compatible core first.
-   OIDC cannot approve stages. Staging does not create GitHub releases or push Git
-   tags, which would incorrectly imply public availability before npm approval.
-   A partial staging failure does not roll back earlier submissions; inspect npm's
-   staged versions and resolve them before rerunning. A new dispatch rebuilds the
-   plan; rerunning a staging job reuses its prepared artifact until it expires.
-
-The variable is an enablement switch, not an authorization boundary. The actor
-checks, environment policies, protected source, npm permissions, and final human
-approval work together. A repository administrator can change source/policies,
-so do not grant administrative access to anyone who should not control releases.
-Configure new trusted publishers close to the intended first OIDC submission;
-npm currently expires unvalidated configurations after two days. No real staging,
-approval, or publication is part of local tests.
-
-The version job receives repository/PR write permissions. Only the gated staging
-job receives OIDC permission; fork PR validation has no publishing credentials.
-All Actions use full commit SHAs, and checkout does not persist Git credentials.
-GitHub environment/npm account settings must be configured separately; YAML does
-not create protected reviewers or npm trust automatically.
-
-PRs generated with `GITHUB_TOKEN` may not automatically trigger CI. Before merging
-the version PR, run CI manually against its head branch (the workflow must already
-be present on the default branch):
-
-```bash
-gh workflow run ci.yml --ref <release-pr-branch>
-```
-
-Wait for the `validate` check on that exact commit before merging. Manual CI has the
-same read-only validation job and no npm access. See `.changeset/README.md` for
-contributor release guidance. `pnpm release:prepare` is a CI-context preparation
-command; `pnpm release` is guarded and submits the prepared artifact to staging.
+Releases follow [RELEASING.md](RELEASING.md): a step-by-step checklist for
+GitHub and npm, the one-time setup for new packages, and the technical reference
+for the workflows. In short, pushes to `main` open a **Release NES packages**
+version pull request; merging it publishes nothing. The GitHub owner then runs
+the Release workflow manually and approves the protected `npm` environment, the
+workflow stages prebuilt tarballs on npm through OIDC, and the npm owner approves
+each package with 2FA. Publication stays disabled unless the repository variable
+`NES_PUBLISH_ENABLED` is `true`.
 
 ## Consumer interface and roadmap
 

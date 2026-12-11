@@ -101,8 +101,8 @@ nes requirements show TS-DOC-005 --registry "$NES_REGISTRY"
 compliance cannot be determined. The [CLI reference](packages/nes-cli/README.md)
 lists every command, option and exit code.
 
-`doctor --check` replaces the former top-level `validate` command; migrate CI
-invocations accordingly. `nes report validate` remains available for reports.
+`nes report validate` checks a Diagnostic Report, including reports extended by
+an agent with semantic assessments.
 
 `plan` uses the same diagnosis and lets you select compiler settings, module
 settings, lint configuration, development dependencies, skills and rules. It works

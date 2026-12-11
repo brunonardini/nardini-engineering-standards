@@ -47,9 +47,8 @@ Options:
 
 Running `nes` without arguments prints help.
 
-The former top-level `validate` command has been removed. Replace
-`nes validate ts` with `nes doctor ts --check` in CI and scripts.
-`nes report validate` is unchanged.
+Use `nes doctor <domain> --check` to enforce mandatory requirements in CI and
+scripts. Use `nes report validate` to validate Diagnostic Reports.
 
 ## TypeScript adoption planning
 

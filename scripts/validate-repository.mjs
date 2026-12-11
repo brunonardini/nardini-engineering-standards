@@ -12,6 +12,8 @@ for (const name of ['nes-cli', 'nes-core', 'nes-registry', 'nes-gates']) {
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.license, 'MIT');
   assert.equal(pkg.name, '@nardini/' + name);
+  // Packing runs in parallel; a rebuild in prepack races with dependent packages.
+  if (name !== 'nes-registry') assert.equal(pkg.scripts?.prepack, 'node ../../scripts/check-dist.mjs', name + ' prepack must not rebuild');
   for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
     assert.equal(Object.hasOwn(pkg[field] ?? {}, '@nardini/nes-registry'), false, 'Engine must not pin the Registry');
   }

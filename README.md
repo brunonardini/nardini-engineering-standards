@@ -335,6 +335,9 @@ with 2FA. The GitHub owner is `brunonardini`; the npm owner is `megatroom`.
 6. The preparation job has read-only repository permissions and no OIDC. It runs
    validation, asks Changesets for eligible versions, and packs dependency-ordered
    tarballs. It uploads the packed plan, integrity values, and commit/run identity.
+   Packing runs in parallel, so preparation builds the workspace once in
+   dependency order first; engine packages' `prepack` only checks that `dist/`
+   exists and never rebuilds, which would race with dependent packages.
    No eligible packages means the staging job is skipped. Planning queries npm and
    is not cached; release jobs do not restore dependency or build caches.
 7. Approve the protected environment only after checking the preparation result.

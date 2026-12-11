@@ -25,7 +25,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prepack": "pnpm build",
+    "prepack": "node ../../scripts/check-dist.mjs",
     "generate:contracts": "node scripts/contracts.mjs",
     "validate:contracts": "node scripts/contracts.mjs --check",
     "build:compile": "tsc -p tsconfig.build.json",

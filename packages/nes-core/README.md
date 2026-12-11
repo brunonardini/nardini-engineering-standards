@@ -14,7 +14,7 @@ Node.js 24 or later is required. The package is ESM only.
 ## Assessment Protocol v1
 
 The [normative specifications](https://github.com/brunonardini/nardini-engineering-standards/blob/main/specifications/README.md)
-define four contracts. Their Draft 2020-12 JSON Schemas ship with this package and
+define five contracts. Their Draft 2020-12 JSON Schemas ship with this package and
 generate its TypeScript types:
 
 | Contract | Type | Purpose |
@@ -23,6 +23,7 @@ generate its TypeScript types:
 | Assessment Result | `AssessmentResult` | One strategy and scope, with evidence, findings, evaluator provenance and coverage. |
 | Diagnostic Report | `DiagnosticReport` | Selected requirements, assessment plan, versions, results, coverage and mandatory compliance. |
 | Change Plan | `ChangePlan` | The final content of each file an operation intends to create, modify or delete, with traceability. |
+| Adoption Plan | `AdoptionPlan` | Original diagnosis, explicit selections, project Change Plan and separately scoped skill or rule Change Plans. |
 
 Schemas are bundled and compiled on first validation. Importing the package
 reads no files, and no schema is ever fetched from the network.
@@ -53,6 +54,26 @@ reads no files, and no schema is ever fetched from the network.
   source-report findings, preconditions and line-ending preservation.
 - `diffChangePlan` derives the deterministic unified diff shown before a plan is
   applied.
+- `validateAdoptionPlan` validates the embedded report, subordinate Change Plans,
+  version agreement, artifact targets and collisions across shared scopes.
+
+### Adoption planning
+
+- `preparePlan(context)` runs the same `runDoctor` engine and returns the original
+  report and available choices. TypeScript is the first supported planning domain.
+- `createPlan(options, prepared?)` computes an Adoption Plan from explicit
+  selections. It never writes, installs dependencies or executes project code.
+  User artifact preconditions are read only from declared destinations below the
+  supplied home directory; absolute machine paths are not recorded.
+- TypeScript planning supports compiler and module configuration, new ESLint
+  configuration, simple lint scripts, missing development dependencies, and
+  scoped Codex or Claude Code skills and rules. Existing unsupported configuration
+  is preserved with limitations. Dependency versions come from verified Registry
+  metadata, existing versions are preserved, and TSDoc source fixes require review.
+
+The CLI writes the requested plan document. Applying plans is a separate operation;
+no application API is exposed yet. The TypeScript parser is a pinned runtime
+dependency for bounded JSONC edits, not a loader for project code.
 
 Diagnostics carry paths and codes. When the original report or canonical
 requirements are not supplied, validators return explicit warnings instead of

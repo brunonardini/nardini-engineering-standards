@@ -1,11 +1,11 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { validateReport } from '@nardini/nes-core';
-import type { DiagnosticReport } from '@nardini/nes-core';
+import { validateAdoptionPlan, validateReport } from '@nardini/nes-core';
+import type { AdoptionPlan, DiagnosticReport } from '@nardini/nes-core';
 
 const entry = fileURLToPath(new URL('../dist/index.js', import.meta.url));
 const repository = fileURLToPath(new URL('../../../', import.meta.url));
@@ -42,7 +42,7 @@ const conforming = (): Record<string, string> => ({
   'src/index.ts': '/** Display name; falls back to the e-mail address. */\nexport const label = (name?: string): string => name ?? "e-mail";\n'
 });
 
-describe('nes doctor and nes validate', () => {
+describe('nes doctor and doctor --check', () => {
   it('diagnoses in text without changing the project', () => {
     const files = conforming();
     const root = project(files);
@@ -67,12 +67,12 @@ describe('nes doctor and nes validate', () => {
     expect(readdirSync(root, { recursive: true }).map(String)).not.toContain('report.json');
   });
   it('maps compliance to enforcement exit codes', () => {
-    expect(nes(project(conforming()), 'validate', 'ts', '--registry', registry).status).toBe(0);
-    const failing = nes(project({ ...conforming(), 'tsconfig.json': json({ compilerOptions: { ...options, strict: false } }) }), 'validate', 'ts', '--registry', registry);
+    expect(nes(project(conforming()), 'doctor', 'ts', '--check', '--registry', registry).status).toBe(0);
+    const failing = nes(project({ ...conforming(), 'tsconfig.json': json({ compilerOptions: { ...options, strict: false } }) }), 'doctor', 'ts', '--check', '--registry', registry);
     expect(failing.status).toBe(2);
     expect(failing.stdout).toMatch(/FAIL\s+TS-CMP-001/);
-    expect(nes(project({ ...conforming(), 'tsconfig.json': json({ extends: '@missing/base' }) }), 'validate', 'ts', '--registry', registry).status).toBe(3);
-    const warning = nes(project({ ...conforming(), 'tsconfig.json': json({ compilerOptions: { ...options, noImplicitReturns: false } }) }), 'validate', 'ts', '--registry', registry);
+    expect(nes(project({ ...conforming(), 'tsconfig.json': json({ extends: '@missing/base' }) }), 'doctor', 'ts', '--check', '--registry', registry).status).toBe(3);
+    const warning = nes(project({ ...conforming(), 'tsconfig.json': json({ compilerOptions: { ...options, noImplicitReturns: false } }) }), 'doctor', 'ts', '--check', '--registry', registry);
     expect(warning.status).toBe(0);
     expect(warning.stdout).toMatch(/WARN\s+TS-CMP-004/);
   });
@@ -86,6 +86,155 @@ describe('nes doctor and nes validate', () => {
     const missing = nes(root, 'doctor', 'ts', '--registry', join(root, 'missing'));
     expect(missing.status).toBe(1);
     expect(missing.stderr).toContain('No Registry manifest');
+  });
+});
+
+describe('nes plan', () => {
+  const planPath = (): string => join(mkdtempSync(join(tmpdir(), 'nes-plan-output-')), 'plan.json');
+  function generate(files: Record<string, string>, ...args: string[]): { root: string; plan: AdoptionPlan; output: string } {
+    const root = project(files);
+    const output = planPath();
+    temporary.push(dirname(output));
+    const result = nes(root, 'plan', 'ts', '--registry', registry, '--output', output, ...args);
+    expect(result.status, result.stderr).toBe(0);
+    const plan = JSON.parse(readFileSync(output, 'utf8')) as AdoptionPlan;
+    expect(validateAdoptionPlan(plan).valid).toBe(true);
+    return { root, plan, output };
+  }
+  it('requires explicit selections without a terminal and lists choices without writing', () => {
+    const root = project({});
+    expect(nes(root, 'plan', 'ts', '--registry', registry).status).toBe(64);
+    const listed = nes(root, 'plan', 'ts', '--registry', registry, '--list');
+    expect(listed.status).toBe(0);
+    expect(JSON.parse(listed.stdout)).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'skill:codex' })]));
+    expect(readdirSync(root)).toEqual([]);
+  });
+  it('plans adoption in a project without TypeScript without applying changes', () => {
+    const { root, plan } = generate({}, '--all', '--scope', 'project');
+    expect(plan.domain).toBe('typescript');
+    expect(plan.report.summary.compliance).toBe('not_applicable');
+    expect(plan.project.changes.map(c => c.path)).toEqual(expect.arrayContaining(['tsconfig.json', 'package.json', 'eslint.config.mjs']));
+    expect(plan.artifacts).toHaveLength(4);
+    expect(plan.artifacts.every(a => a.plan.changes.length > 0)).toBe(true);
+    expect(plan.project.changes.every(c => c.before === null)).toBe(true);
+    expect(readdirSync(root)).toEqual([]);
+  });
+  it('preserves JSONC comments, trailing commas, CRLF, final-newline absence and unrelated options', () => {
+    const original = '{\r\n\t// Preserve this explanation.\r\n\t"compilerOptions": {\r\n\t\t"strict": false,\r\n\t\t"target": "ES2022",\r\n\t},\r\n}';
+    const { root, plan } = generate({ 'tsconfig.json': original }, '--include', 'TS-CMP-001', '--include', 'TS-CMP-002');
+    const change = plan.project.changes[0]!;
+    expect(change.content).toContain('// Preserve this explanation.');
+    expect(change.content).toContain('"strict": true');
+    expect(change.content).toContain('"target": "ES2022"');
+    expect(change.content).toContain('"noUncheckedIndexedAccess": true');
+    expect(change.content!.replaceAll('\r\n', '')).not.toContain('\n');
+    expect(change.content!.endsWith('\n')).toBe(false);
+    expect(readFileSync(join(root, 'tsconfig.json'), 'utf8')).toBe(original);
+  });
+  it('follows declared conventions for new files and keeps conforming inherited configurations untouched', () => {
+    const { plan } = generate({ '.editorconfig': '[*]\nindent_style = tab\nend_of_line = crlf\ninsert_final_newline = false\n' }, '--include', 'TS-CMP-001');
+    const content = plan.project.changes[0]!.content!;
+    expect(content).toContain('\r\n\t"compilerOptions"');
+    expect(content.endsWith('\n')).toBe(false);
+    const result = generate({
+      'tsconfig.base.json': json({ compilerOptions: { strict: true } }),
+      'packages/good/tsconfig.json': json({ extends: '../../tsconfig.base.json' }),
+      'packages/good/index.ts': 'export const good = true;\n',
+      'packages/bad/tsconfig.json': json({ compilerOptions: { strict: false } }),
+      'packages/bad/index.ts': 'export const bad = true;\n'
+    }, '--include', 'TS-CMP-001');
+    expect(result.plan.project.changes.map(change => change.path)).toEqual(['packages/bad/tsconfig.json']);
+  });
+  it('defaults artifact scope to user and reads only the prospective artifact destinations', () => {
+    const root = project({});
+    const home = project({});
+    const output = planPath(); temporary.push(dirname(output));
+    const result = spawnSync(process.execPath, [entry, 'plan', 'ts', '--registry', registry, '--include', 'skill:codex', '--output', output], {
+      cwd: root, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home }
+    });
+    expect(result.status, result.stderr).toBe(0);
+    const plan = JSON.parse(readFileSync(output, 'utf8')) as AdoptionPlan;
+    expect(plan.artifacts[0]!.scope).toBe('user');
+    expect(plan.artifacts[0]!.plan.changes[0]!.path).toBe('.agents/skills/nes-doctor-typescript/SKILL.md');
+    expect(JSON.stringify(plan)).not.toContain(home);
+    expect(readdirSync(root)).toEqual([]);
+    expect(readdirSync(home)).toEqual([]);
+  });
+  it('preserves unsafe or unresolved JSON configuration as explicit limitations', () => {
+    for (const content of ['{"compilerOptions":{"strict":false,"strict":true}}', '{"__proto__":{},"compilerOptions":{}}', '{"compilerOptions":']) {
+      const { plan } = generate({ 'tsconfig.json': content }, '--include', 'TS-CMP-001');
+      expect(plan.project.changes).toEqual([]);
+      expect(plan.project.limitations!.some(l => l.code === 'CONFIG_EDIT_UNSUPPORTED')).toBe(true);
+    }
+    const { plan } = generate({ 'tsconfig.json': json({ extends: '@missing/base' }) }, '--include', 'TS-CMP-001');
+    expect(plan.project.changes).toEqual([]);
+    expect(plan.project.limitations!.some(l => l.code === 'CONFIG_INHERITANCE_UNRESOLVED')).toBe(true);
+  });
+  it('does not replace dependencies, executable lint configurations or compound scripts', () => {
+    const files = { 'tsconfig.json': '{}\n', 'eslint.config.mjs': 'export default await buildConfiguration();\n',
+      'package.json': json({ scripts: { lint: 'custom-lint && eslint .' }, devDependencies: { typescript: 'workspace:*' } }) };
+    const { plan } = generate(files, '--include', 'libraries', '--include', 'TS-LNT-001', '--include', 'TS-LNT-003');
+    expect(plan.project.changes.find(c => c.path === 'eslint.config.mjs')).toBeUndefined();
+    const manifest = JSON.parse(plan.project.changes.find(c => c.path === 'package.json')!.content!);
+    expect(manifest.devDependencies.typescript).toBe('workspace:*');
+    expect(manifest.scripts.lint).toBe('custom-lint && eslint .');
+    expect(plan.project.limitations!.map(l => l.code)).toEqual(expect.arrayContaining(['DEPENDENCY_VERSION_PRESERVED', 'LINT_CONFIG_REVIEW', 'LINT_SCRIPT_REVIEW']));
+  });
+  it('supports an empty selection and canonical default filename, and never overwrites', () => {
+    const root = project({});
+    const args = ['plan', 'ts', '--registry', registry, '--include', 'none'];
+    expect(nes(root, ...args).status).toBe(0);
+    const path = join(root, 'nes-typescript-plan.json');
+    const before = readFileSync(path, 'utf8');
+    const plan = JSON.parse(before) as AdoptionPlan;
+    expect(plan.project.changes).toEqual([]);
+    expect(plan.artifacts).toEqual([]);
+    expect(nes(root, ...args).status).toBe(1);
+    expect(readFileSync(path, 'utf8')).toBe(before);
+  });
+  it('keeps artifact conflicts and unsafe destinations out of the plan', () => {
+    const outside = project({});
+    const root = project({ 'AGENTS.md': 'Existing instructions.\n' });
+    symlinkSync(outside, join(root, '.agents'), 'dir');
+    const output = planPath(); temporary.push(dirname(output));
+    const result = nes(root, 'plan', 'ts', '--registry', registry, '--include', 'skill:codex', '--include', 'rule:codex', '--scope', 'project', '--output', output);
+    expect(result.status, result.stderr).toBe(0);
+    const plan = JSON.parse(readFileSync(output, 'utf8')) as AdoptionPlan;
+    expect(plan.artifacts.flatMap(a => a.plan.changes)).toEqual([]);
+    expect(plan.project.limitations!.map(l => l.code)).toEqual(expect.arrayContaining(['ARTIFACT_CONFLICT', 'ARTIFACT_DESTINATION_UNSAFE']));
+    expect(readdirSync(outside)).toEqual([]);
+    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe('Existing instructions.\n');
+  });
+  it('rejects invalid selections, conflicting flags, unknown categories and planned output collisions', () => {
+    const root = project({});
+    for (const flags of [['--include', 'nope'], ['--include', 'none', '--include', 'libraries'], ['--all', '--include', 'libraries'], ['--all', '--category', 'nope'], ['--all', '--output', 'tsconfig.json']]) {
+      expect(nes(root, 'plan', 'ts', '--registry', registry, ...flags).status).toBe(64);
+    }
+    expect(readdirSync(root)).toEqual([]);
+  });
+  it('produces no new changes after its project and artifact contents have been adopted', () => {
+    const { root, plan } = generate({}, '--all', '--scope', 'project');
+    for (const change of [...plan.project.changes, ...plan.artifacts.flatMap(a => a.plan.changes)]) {
+      mkdirSync(dirname(join(root, change.path)), { recursive: true });
+      writeFileSync(join(root, change.path), change.content!);
+    }
+    const output = planPath(); temporary.push(dirname(output));
+    const result = nes(root, 'plan', 'ts', '--registry', registry, '--all', '--scope', 'project', '--output', output);
+    expect(result.status, result.stderr).toBe(0);
+    const repeated = JSON.parse(readFileSync(output, 'utf8')) as AdoptionPlan;
+    expect(repeated.project.changes).toEqual([]);
+    expect(repeated.artifacts.flatMap(a => a.plan.changes)).toEqual([]);
+  });
+  it('rejects tampered domain context, report versions and artifact target traversal', () => {
+    const { plan } = generate({}, '--include', 'skill:claude-code', '--scope', 'project');
+    const invalidDomain = structuredClone(plan); invalidDomain.domain = 'other';
+    expect(validateAdoptionPlan(invalidDomain).valid).toBe(false);
+    const invalidVersion = structuredClone(plan); invalidVersion.project.versions.engine = '99.0.0';
+    expect(validateAdoptionPlan(invalidVersion).valid).toBe(false);
+    const invalidPath = structuredClone(plan); invalidPath.artifacts[0]!.plan.changes[0]!.path = '../escape';
+    expect(validateAdoptionPlan(invalidPath).valid).toBe(false);
+    const invalidTarget = structuredClone(plan); invalidTarget.artifacts[0]!.plan.changes[0]!.path = 'package.json';
+    expect(validateAdoptionPlan(invalidTarget).valid).toBe(false);
   });
 });
 

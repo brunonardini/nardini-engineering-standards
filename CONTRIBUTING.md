@@ -101,16 +101,23 @@ promises:
 - No traces in assessed projects: no configuration, lock, cache or report files
   unless the user asks with `--output` or `--config`. Caches live in the
   operating system cache directory. No telemetry; the network is used only to
-  resolve Registry content, and offline mode must work.
-- `doctor` and `validate` stay read-only.
-- `install` and `fix` add no NES marks (banners, comments, fields,
-  `@nardini/*` dependencies, hooks), follow project conventions and produce
-  minimal, idempotent diffs. They preview and confirm, support `--yes` and
+  resolve Registry content, and offline mode must work. Explicit `plan`
+  generation writes only its requested plan document.
+- `doctor` (including `--check`) stay read-only.
+- `plan <domain>` uses the doctor engine and records user selections in an
+  Adoption Plan. It writes only `nes-<canonical-domain>-plan.json` or an explicit
+  `--output`, never overwrites an existing plan and never applies its proposals.
+  Without a terminal, require explicit selections. Skills and rules have explicit
+  host and scope targets, with user scope recommended and the unattended default.
+- Future `apply <plan>` and `install <type> <artifact-id>` add no NES marks to
+  ordinary configuration (banners, comments, fields, `@nardini/*` dependencies,
+  hooks), follow project conventions and produce minimal, idempotent diffs.
+  Installing selected agent artifacts is explicit. They preview and confirm, support `--yes` and
   `--dry-run`, refuse a dirty working tree or a project without Git unless
   `--force` is given, and exit 4 when the user declines. They never wait for input
   without a terminal.
-- NES never runs the project's package manager or other project code. `install`
-  edits manifests and prints the command for the user to run.
+- NES never runs the project's package manager or other project code. Plans
+  describe manifest edits and leave dependency installation to the user.
 - Registry content is fetched as the `@nardini/nes-registry` npm tarball over
   HTTPS without executing npm, and verified (npm integrity, manifest hashes,
   extraction containment) before it is cached.
@@ -128,7 +135,7 @@ promises:
 - Style output only when the stream is a terminal with color support. Redirected
   output stays plain, even with `FORCE_COLOR`; `NO_COLOR` disables styling.
 - Unimplemented commands fail honestly instead of pretending to work.
-- The first interactive flow will add
+- Interactive planning uses
   [`@inquirer/prompts`](https://github.com/SBoudrias/Inquirer.js) as a CLI
   dependency. Every prompt needs an equivalent flag for unattended runs, explicit
   cancellation and missing-input behavior, and no prompt may start without an
@@ -263,7 +270,7 @@ Graphify is not a NES dependency, quality gate, CI step or release artifact.
 | `pnpm validate:contracts` | Reject stale generated contracts without rewriting them. |
 | `pnpm validate:registry` | Build the Registry and verify its integrity, uncached. |
 | `pnpm validate:repository` | Check repository boundaries, independent release configuration and links to work items. |
-| `pnpm validate:self` | Run `nes validate typescript` on this repository; requires a build. |
+| `pnpm validate:self` | Run `nes doctor typescript --check` on this repository; requires a build. |
 | `pnpm changeset` | Record release intent interactively. |
 | `pnpm version-packages` | Apply versions and changelogs; writes files. Normally run by CI. |
 

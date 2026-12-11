@@ -10,6 +10,7 @@ integration) exchanges data through them.
 - [Assessment Result](assessment-result.md): scoped observations and provenance.
 - [Diagnostic Report](diagnostic-report.md): planned work, aggregation and derived integrity.
 - [Change Plan](change-plan.md): reviewable, traceable file changes and their application.
+- [Adoption Plan](adoption-plan.md): selected project changes and scoped agent artifacts, with their original diagnosis.
 
 JSON Schema Draft 2020-12 in `schemas/v1/` is canonical for structure. These
 specifications define the behavioral semantics that schemas cannot express.

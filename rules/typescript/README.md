@@ -2,7 +2,7 @@
 
 Concise constraints for agents that write or change TypeScript. Each rule
 references the canonical requirements of the
-[TypeScript Engineering Standard](../../standards/typescript/README.md).
+[TypeScript Engineering Standard](https://github.com/brunonardini/nardini-engineering-standards/blob/main/standards/typescript/README.md).
 
 **Applies when** the project contains a `tsconfig.json` or TypeScript sources.
 

@@ -55,8 +55,11 @@ The four packages (`@nardini/nes-cli`, `@nardini/nes-core`, `@nardini/nes-gates`
 
 Keep every guarantee in the README's Guarantees section and the consumer
 constraints in CONTRIBUTING.md. In short: leave no traces in assessed projects,
-keep `doctor` and `validate` read-only, never run the project's package manager
+keep `doctor` (including `--check`) read-only, never run the project's package manager
 or code, send no telemetry, and never wait for input without a terminal.
+`plan` writes only its explicitly requested plan document and never applies
+changes. Keep `doctor --check` as the enforcement entry point. Future `apply`
+and `install <type> <artifact-id>` share planning and application safeguards.
 
 ## Code and documentation
 

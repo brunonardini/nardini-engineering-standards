@@ -131,6 +131,8 @@ Each package is versioned independently.
 - [ROADMAP.md](ROADMAP.md): mission, vision, and what comes next.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how the project is organized and how to
   contribute.
+- [Local code graph](CONTRIBUTING.md#local-code-graph-graphify): optional Graphify
+  setup for contributors; generated graphs stay local and are ignored by Git.
 - [specifications/](specifications/README.md): the Assessment Protocol.
 
 ## License

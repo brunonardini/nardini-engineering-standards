@@ -10,3 +10,9 @@ coverage/
 !.env.example
 
 packages/*/LICENSE
+
+# Local Graphify graph, caches and installer backups
+/graphify-out/
+/.graphify_*.json
+/.codex/skills/graphify/*.bak
+/.claude/skills/graphify/*.bak

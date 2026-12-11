@@ -187,6 +187,68 @@ the TSDoc plugin's `>=4.8.4 <6.0.0` constraint). Before upgrading a tool, verify
 its official compatibility requirements and update the catalog and lockfile
 together.
 
+### Local code graph (Graphify)
+
+[Graphify](https://github.com/Graphify-Labs/graphify) is optional tooling for
+exploring code relationships in this repository. Its Python package is named
+`graphifyy`; the executable is `graphify`. Install it separately from the pnpm
+workspace with Python 3.10+ and [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv tool install graphifyy==0.9.129
+```
+
+On Windows, run these commands in WSL from the Linux checkout path. The setup
+was verified with Graphify 0.9.129. Project skills and their references are
+versioned in `.codex/skills/graphify/` and `.claude/skills/graphify/`, so both
+Codex and Claude Code can discover `/graphify` after checkout.
+
+To refresh the bundled skills after upgrading Graphify, run from the repository
+root:
+
+```bash
+graphify install --platform codex --project
+graphify install --platform claude --project
+```
+
+Review the resulting diff. These installers also write assistant hook settings
+and append generic guidance to `AGENTS.md`. Keep the repository's curated
+**Local code graph** section instead of the generated `## graphify` and
+`# graphify` blocks, which assume graphs may be committed. Hook settings in
+`.codex/hooks.json` and `.claude/settings.json` are versioned alongside the skills;
+installer backups stay ignored by Git. This is development tooling outside the
+NES pillars.
+
+The hooks require `graphify` on the assistant process's PATH. Claude Code runs
+`graphify hook-guard search` before Bash/Grep and `graphify hook-guard read`
+before Read/Glob; `graphify hook-guard compact` resets guidance after context
+compaction. These are advisory hooks, without strict mode. The Codex
+`graphify hook-check` command is a compatibility no-op in Graphify 0.9.129;
+Codex uses `AGENTS.md` and its skill for graph navigation guidance. These
+assistant hooks do not install Git hooks or background watchers.
+
+Build or refresh the graph from the repository root without API keys or LLM
+calls:
+
+```bash
+graphify extract . --code-only
+graphify cluster-only . --no-label
+graphify query "registry"
+graphify explain "loadRegistry"
+```
+
+Repeat extraction and clustering after code changes. `graphify-out/` contains
+the graph, report, visualization and caches; open `graphify-out/graph.html` to
+explore it visually. That directory and root `.graphify_*.json` scratch files
+are ignored by Git and can be recreated locally. Do not commit them or install
+Git hooks or background watchers as part of shared setup.
+
+Code-only extraction does not capture the normative meaning of standards or
+documentation. Check graph findings against current source and canonical
+standards. Semantic extraction and community labeling can invoke LLM backends;
+sending repository content to a model requires separate explicit authorization.
+Graphify is not a NES dependency, quality gate, CI step or release artifact.
+
 ### Commands
 
 | Command | Behavior |

@@ -1,5 +1,23 @@
 # @nardini/nes-core
 
+## 0.3.0
+
+### Minor Changes
+
+- 0e75d1b: Add the Change Plan 1.0.0 contract: a bundled schema, generated `ChangePlan`
+  types, `validateChangePlan` (operation, hash, size, path-collision and
+  traceability rules, plus requirement, source-report, precondition and
+  line-ending checks against supplied context), and `diffChangePlan`, which
+  derives deterministic unified diffs for review. No plan is produced or applied
+  by the engine yet.
+- 8a510c0: Add the doctor engine: `scanProject` (read-only snapshots that honor `.gitignore`
+  and never follow symbolic links), `loadRegistry` with SHA-256 verification,
+  `resolveDomain`, `findRequirements`, and `runDoctor`, which selects
+  requirements, evaluates registered conditions and checks, records semantic work
+  as pending, rejects invalid gate results, and returns a validated Diagnostic
+  Report. The engine evaluator may now record condition-based `NOT_APPLICABLE`
+  results. Adds `UsageError` and `RegistryError`.
+
 ## 0.2.0
 
 ### Minor Changes

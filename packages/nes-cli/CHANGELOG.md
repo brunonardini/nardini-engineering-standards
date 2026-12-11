@@ -1,5 +1,26 @@
 # @nardini/nes-cli
 
+## 0.3.0
+
+### Minor Changes
+
+- 8a510c0: Add `nes doctor <domain>` and `nes validate <domain>` (with `--registry`,
+  `--category`, `--format text|json` and `--output`), `nes requirements list|show`,
+  and `nes report validate`. `validate` exits 2 when non-compliant and 3 when
+  undetermined; unknown domains and categories exit 64. The TypeScript gates ship
+  with the CLI.
+
+### Patch Changes
+
+- 0e75d1b: Help output lists the planned `apply` command, which applies a reviewed Change
+  Plan. Like every consumer command, it still fails with a usage error until
+  implemented.
+- Updated dependencies [0e75d1b]
+- Updated dependencies [8a510c0]
+- Updated dependencies [61b831a]
+  - @nardini/nes-core@0.3.0
+  - @nardini/nes-gates@0.1.0
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,0 +1,85 @@
+# @nardini/nes-core
+
+The programmatic engine of [Nardini Engineering Standards](https://github.com/brunonardini/nardini-engineering-standards)
+(NES): the Assessment Protocol v1 contracts, their validators, and the doctor
+engine used by the [`nes` CLI](https://www.npmjs.com/package/@nardini/nes-cli).
+It does not depend on any CLI library.
+
+```bash
+npm install @nardini/nes-core
+```
+
+Node.js 24 or later is required. The package is ESM only.
+
+## Assessment Protocol v1
+
+The [normative specifications](https://github.com/brunonardini/nardini-engineering-standards/blob/main/specifications/README.md)
+define four contracts. Their Draft 2020-12 JSON Schemas ship with this package and
+generate its TypeScript types:
+
+| Contract | Type | Purpose |
+| --- | --- | --- |
+| Engineering Requirement | `EngineeringRequirement`, `EngineeringCatalog` | Canonical obligations, applicability and deterministic, heuristic or semantic strategies. |
+| Assessment Result | `AssessmentResult` | One strategy and scope, with evidence, findings, evaluator provenance and coverage. |
+| Diagnostic Report | `DiagnosticReport` | Selected requirements, assessment plan, versions, results, coverage and mandatory compliance. |
+| Change Plan | `ChangePlan` | The final content of each file an operation intends to create, modify or delete, with traceability. |
+
+Schemas are bundled and compiled on first validation. Importing the package
+reads no files, and no schema is ever fetched from the network.
+
+## API
+
+### Parsing and structure
+
+- `parseContractYaml(text)`: parses core YAML with unique keys, at most
+  `MAX_YAML_BYTES` (1 MiB), 20 alias expansions and depth 64.
+- `parseContractJson(text, options?)`: parses report input, bounded by
+  `DEFAULT_MAX_JSON_BYTES` (64 MiB) unless configured.
+- `validateStructure(...)`: rejects malformed data and unsupported contract
+  versions.
+
+### Semantics
+
+- `validateRequirement`, `validateAssessment` (requires the canonical
+  requirement), `validateCatalogs` and `validateReport` check behavioral and
+  cross-object invariants.
+- `selectRequirements` reports unknown IDs as diagnostics.
+- `aggregateReport` computes summary and strategy coverage with indexed lookups,
+  so reports with tens of thousands of scopes stay fast. Scope discovery remains
+  a producer declaration.
+- `validateChangePlan` checks operations, hashes, size limits
+  (`MAX_CHANGE_BYTES`, `MAX_PLAN_CONTENT_BYTES`), path collisions and
+  traceability. With supplied context it also checks requirement references,
+  source-report findings, preconditions and line-ending preservation.
+- `diffChangePlan` derives the deterministic unified diff shown before a plan is
+  applied.
+
+Diagnostics carry paths and codes. When the original report or canonical
+requirements are not supplied, validators return explicit warnings instead of
+claiming provenance or snapshot agreement.
+
+### Doctor engine
+
+- `scanProject(root)`: a read-only snapshot of a project that honors
+  `.gitignore`.
+- `loadRegistry(path)`: loads Registry content from a local directory and
+  verifies every artifact against its SHA-256 manifest.
+- `resolveDomain`, `listDomains`, `findRequirements`: look up domains by ID or
+  alias, and requirements by ID.
+- `runDoctor(options)`: selects requirements, evaluates applicability, runs the
+  registered checks of a `GatePack` and produces a validated Diagnostic Report.
+- `UsageError`, `RegistryError`: errors callers can map to their own exit codes.
+
+`engineVersion` exposes this package's version. Contract, engine, Registry and
+standard versions are independent; the engine never pins a Registry version.
+
+## Trust model
+
+Registry content and reports are untrusted data. Parsing is bounded, unsafe keys
+and paths are rejected, and Registry content only names checks: executable checks
+come from trusted code such as
+[`@nardini/nes-gates`](https://www.npmjs.com/package/@nardini/nes-gates).
+
+## License
+
+[MIT](https://github.com/brunonardini/nardini-engineering-standards/blob/main/LICENSE)

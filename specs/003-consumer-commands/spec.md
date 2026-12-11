@@ -7,7 +7,8 @@
 
 This is a disposable development work item. Version it with its implementation
 and delete it when the work is complete. Durable outcomes belong in
-`specifications/`, `README.md`, `AGENTS.md` or code.
+`specifications/`, `README.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `AGENTS.md`
+or code.
 
 ## 1. Context
 

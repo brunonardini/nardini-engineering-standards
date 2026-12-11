@@ -55,10 +55,13 @@ The TypeScript standard (`typescript`, alias `ts`) is the first distributed doma
   doctor engine (project snapshots, Registry loading and verification, check
   execution, report production). Future Registry downloads and caching,
   compatibility, change planning and opt-in configuration belong here.
-- `packages/nes-gates-*`: trusted checks and conditions of one domain, with
-  pinned tools, shipped as CLI dependencies. Registry content never supplies
-  executable code. Checks read project files as data, never execute project
-  code, and turn incomplete readings into unresolved results, never passes.
+- `packages/nes-gates`: trusted checks and conditions for every domain, one
+  subpath export per domain (`@nardini/nes-gates/typescript`), with pinned tools,
+  shipped as a CLI dependency. Add new domains here; split a domain into its own
+  package only when its dependencies justify it (for example, native or very
+  large tools). Registry content never supplies executable code. Checks read
+  project files as data, never execute project code, and turn incomplete
+  readings into unresolved results, never passes.
 - `packages/nes-registry`: generated artifact distribution. Build deterministically
   from canonical pillars; never manually duplicate or edit generated content.
   Preserve sorted portable paths, byte integrity, and absence of timestamps.
@@ -207,5 +210,5 @@ Human compliance criteria must remain explicit where automation is insufficient.
   snapshot agreement. Missing context is reported explicitly; declarations never
   prove semantic truth, filesystem discovery or snapshot consistency.
 - Protocol changes affect nes-core releases; pillar content changes affect Registry
-  releases. Do not pin Registry releases in the engine. Gate changes affect the
-  gate package and the CLI that ships it.
+  releases. Do not pin Registry releases in the engine. Gate changes affect
+  `@nardini/nes-gates` and the CLI that ships it.

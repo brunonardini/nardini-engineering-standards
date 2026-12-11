@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolveDomain, runDoctor, scanProject } from '@nardini/nes-core';
 import type { DiagnosticReport, LoadedRegistry } from '@nardini/nes-core';
-import { typescriptGates } from '../src/index.js';
+import { typescriptGates } from '../../src/typescript/index.js';
 
 /** The canonical standard content, read from the repository as a Registry would distribute it. */
 function repositoryRegistry(): LoadedRegistry {
-  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
   const artifacts = new Map<string, string>();
   const walk = (relative: string): void => {
     for (const name of readdirSync(join(root, relative))) {

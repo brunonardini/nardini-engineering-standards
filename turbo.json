@@ -110,7 +110,22 @@
         "$TURBO_ROOT$/specifications/**"
       ]
     },
-    "@nardini/nes-gates-typescript#build": {
+    "@nardini/nes-cli#test": {
+      "dependsOn": [
+        "build"
+      ],
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/LICENSE",
+        "$TURBO_ROOT$/packages/nes-registry/scripts/**",
+        "$TURBO_ROOT$/standards/**",
+        "$TURBO_ROOT$/rules/**",
+        "$TURBO_ROOT$/skills/**",
+        "$TURBO_ROOT$/quality-gates/**"
+      ]
+    },
+    "@nardini/nes-gates#build": {
       "dependsOn": [
         "^build"
       ],
@@ -125,7 +140,7 @@
         "LICENSE"
       ]
     },
-    "@nardini/nes-gates-typescript#test": {
+    "@nardini/nes-gates#test": {
       "dependsOn": [
         "build"
       ],
@@ -133,21 +148,6 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/standards/**"
-      ]
-    },
-    "@nardini/nes-cli#test": {
-      "dependsOn": [
-        "build"
-      ],
-      "outputs": [],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/LICENSE",
-        "$TURBO_ROOT$/packages/nes-registry/scripts/**",
-        "$TURBO_ROOT$/standards/**",
-        "$TURBO_ROOT$/rules/**",
-        "$TURBO_ROOT$/skills/**",
-        "$TURBO_ROOT$/quality-gates/**"
       ]
     }
   }

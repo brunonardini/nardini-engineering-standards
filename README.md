@@ -27,7 +27,7 @@ This repository contains the technical foundation, with no public NES releases:
   `nes-doctor-typescript` skill and quality-gate definitions.
 - An engine and CLI with `nes doctor`, `nes validate`, `nes requirements` and
   `nes report validate`, reading Registry content from a local directory, and
-  the `@nardini/nes-gates-typescript` checks.
+  the TypeScript checks of `@nardini/nes-gates`.
 - Deterministic Registry packaging of the four canonical pillar directories,
   a SHA-256 manifest, and read-only distribution verification.
 - CI validation and release PR automation, with publication disabled by default.
@@ -61,8 +61,8 @@ simplicity over premature abstraction. NES must comply with the standards it ado
 
 ## Architecture
 
-The **NES Engine** contains `packages/nes-cli`, `packages/nes-core` and the gate
-packages. The CLI owns argument handling and presentation, delegating domain
+The **NES Engine** contains `packages/nes-cli`, `packages/nes-core` and
+`packages/nes-gates`. The CLI owns argument handling and presentation, delegating domain
 behavior to the core. The core exposes engine version metadata, Assessment
 Protocol v1 contracts (including Change Plan validation and diffs), offline
 validators, registry-context checks and pure aggregation, plus the doctor
@@ -73,9 +73,12 @@ and caching, compatibility, change planning for installation and fixes, and
 opt-in configuration belong in the core. The core must remain independent of
 CLI concerns.
 
-**Gate packages** such as `packages/nes-gates-typescript` implement the trusted
-checks and applicability conditions of one domain with pinned tools. The CLI
-depends on them at fixed versions. Registry content only names checks; it never
+**NES Gates**, `packages/nes-gates`, implements the trusted checks and
+applicability conditions of every domain with pinned tools, one subpath export
+per domain (`@nardini/nes-gates/typescript`). One package keeps releases and npm
+trust configuration in one place; the CLI depends on all domains anyway. A
+domain moves to its own package only when its dependencies justify it. The CLI
+depends on the package at a fixed version. Registry content only names checks; it never
 supplies executable code, and checks never execute project code.
 
 The **NES Registry**, `packages/nes-registry`, distributes canonical pillar content.
@@ -177,7 +180,7 @@ nardini-engineering-standards/
 ├── packages/
 │   ├── nes-cli/                # Argument handling and output; nes executable
 │   ├── nes-core/               # Programmatic engine and contracts
-│   ├── nes-gates-typescript/   # Trusted checks for the TypeScript standard
+│   ├── nes-gates/              # Trusted checks, one module per domain
 │   └── nes-registry/           # Generated distribution of canonical artifacts
 ├── scripts/                    # Repository validation and release guards
 ├── AGENTS.md

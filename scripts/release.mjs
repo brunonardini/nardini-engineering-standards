@@ -25,7 +25,7 @@ export function publishEntries(plan) {
   const packages = entries.filter(entry => entry.kind === 'publish');
   const seen = new Set();
   for (const entry of packages) {
-    assert.ok(['@nardini/nes-core', '@nardini/nes-cli', '@nardini/nes-registry', '@nardini/nes-gates-typescript'].includes(entry.name), 'Unexpected package');
+    assert.ok(['@nardini/nes-core', '@nardini/nes-cli', '@nardini/nes-registry', '@nardini/nes-gates'].includes(entry.name), 'Unexpected package');
     assert.match(entry.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/, 'Only stable versions are supported');
     assert.notEqual(entry.version, '0.0.0', 'Merge the initial version PR before staging');
     assert.equal(entry.access, 'public');

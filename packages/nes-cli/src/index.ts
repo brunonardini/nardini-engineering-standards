@@ -5,7 +5,7 @@ import {
   engineVersion, findRequirements, loadRegistry, parseContractJson, resolveDomain, runDoctor, scanProject, UsageError, validateReport
 } from '@nardini/nes-core';
 import type { DiagnosticReport, GatePack } from '@nardini/nes-core';
-import { typescriptGates } from '@nardini/nes-gates-typescript';
+import { typescriptGates } from '@nardini/nes-gates/typescript';
 import { Command, CommanderError, Option } from 'commander';
 import pc from 'picocolors';
 import { renderRequirement, renderText } from './render.js';

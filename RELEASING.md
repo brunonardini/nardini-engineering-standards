@@ -318,8 +318,10 @@ created with `pnpm changeset`.
   `scripts/check-changesets.mjs`.
 - Protocol and engine changes release `nes-core`.
 - Check changes release `nes-gates`, and the CLI that ships them.
+- A package README ships in that package's tarball, so changing it releases
+  the package.
 - Repository-only changes, such as this guide, workflows, scripts or the root
-  README, need no release.
+  documentation, need no release.
 
 ### CI workflow
 

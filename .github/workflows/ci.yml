@@ -39,6 +39,8 @@ jobs:
         run: pnpm validate:registry
       - name: Validate repository boundaries
         run: pnpm validate:repository
+      - name: Validate self-compliance with the TypeScript standard
+        run: pnpm validate:self
       - name: Verify canonical content has release intent
         if: github.event_name == 'pull_request'
         env:

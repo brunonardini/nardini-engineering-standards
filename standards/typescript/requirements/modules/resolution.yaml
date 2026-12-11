@@ -1,0 +1,24 @@
+schemaVersion: '1.0.0'
+id: TS-MOD-001
+title: 'Module resolution matches the runtime'
+category: modules
+level: SHOULD
+severity: medium
+description: 'Code executed directly by Node.js should use module and moduleResolution NodeNext (or Node16); code processed by a bundler should use moduleResolution Bundler.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: resolution
+      type: deterministic
+      purpose: verification
+      check: typescript.modules.resolution
+recommendation:
+  summary: 'Align module and moduleResolution with the runtime that loads the emitted code.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-mod-001-module-resolution-matches-the-runtime
+  - type: external
+    target: https://www.typescriptlang.org/docs/handbook/modules/theory.html
+tags:
+  - modules

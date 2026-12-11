@@ -1,0 +1,25 @@
+schemaVersion: '1.0.0'
+id: TS-DOC-001
+title: 'Valid TSDoc syntax'
+category: documentation
+level: MUST
+severity: medium
+description: 'Documentation comments (/** */) must conform to the TSDoc syntax, including the custom tags a project declares in tsdoc.json.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: syntax
+      type: deterministic
+      purpose: verification
+      check: typescript.documentation.syntax
+recommendation:
+  summary: 'Correct the reported TSDoc syntax errors.'
+  guidance: 'Use supported tags, close inline tags, escape special characters, and declare custom tags in tsdoc.json.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-doc-001-valid-tsdoc-syntax
+  - type: external
+    target: https://tsdoc.org/
+tags:
+  - documentation

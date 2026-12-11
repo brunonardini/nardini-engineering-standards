@@ -1,0 +1,24 @@
+schemaVersion: '1.0.0'
+id: TS-CMP-003
+title: 'Optional properties are exact'
+category: compiler
+level: SHOULD
+severity: low
+description: 'Project configurations should enable exactOptionalPropertyTypes, distinguishing a missing property from one set to undefined.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: exact-optional-property-types
+      type: deterministic
+      purpose: verification
+      check: typescript.compiler.exact-optional-property-types
+recommendation:
+  summary: 'Set "exactOptionalPropertyTypes": true and omit properties instead of assigning undefined.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-cmp-003-optional-properties-are-exact
+  - type: external
+    target: https://www.typescriptlang.org/tsconfig/#exactOptionalPropertyTypes
+tags:
+  - compiler

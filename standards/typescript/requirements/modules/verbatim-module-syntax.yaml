@@ -1,0 +1,24 @@
+schemaVersion: '1.0.0'
+id: TS-MOD-002
+title: 'Type-only imports are explicit'
+category: modules
+level: SHOULD
+severity: low
+description: 'Project configurations should enable verbatimModuleSyntax, so imports used only as types are written as import type and emitted imports are predictable.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: verbatim-module-syntax
+      type: deterministic
+      purpose: verification
+      check: typescript.modules.verbatim-module-syntax
+recommendation:
+  summary: 'Set "verbatimModuleSyntax": true and mark type-only imports with import type.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-mod-002-type-only-imports-are-explicit
+  - type: external
+    target: https://www.typescriptlang.org/tsconfig/#verbatimModuleSyntax
+tags:
+  - modules

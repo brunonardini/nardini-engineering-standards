@@ -1,0 +1,22 @@
+schemaVersion: '1.0.0'
+id: TS-LNT-004
+title: 'A lint script exists'
+category: linting
+level: SHOULD
+severity: low
+description: 'The project manifest should define a lint script that runs ESLint, so people and CI lint the same way.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: lint-script
+      type: deterministic
+      purpose: verification
+      check: typescript.linting.lint-script
+recommendation:
+  summary: 'Add a "lint" script to package.json.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-lnt-004-a-lint-script-exists
+tags:
+  - linting

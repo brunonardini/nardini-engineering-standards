@@ -15,3 +15,10 @@ export type { ReportContext, CatalogDomain, CatalogValidation } from './contract
 export type { RequirementLevel, Severity, AssessmentType, AssessmentStatus, CoverageStatus, FindingKind, ExecutionStatus, ComplianceStatus } from './contracts/types.js';
 export { validateChangePlan, diffChangePlan, MAX_CHANGE_BYTES, MAX_PLAN_CONTENT_BYTES } from './contracts/change-plan.js';
 export type { ChangePlanContext, ChangeDiff } from './contracts/change-plan.js';
+export { scanProject } from './engine/project.js';
+export type { ProjectSnapshot } from './engine/project.js';
+export { loadRegistry, resolveDomain, listDomains, findRequirements } from './engine/registry.js';
+export type { LoadedRegistry, DomainDefinition } from './engine/registry.js';
+export { runDoctor } from './engine/doctor.js';
+export type { Applicability, Check, CheckContext, CheckFinding, CheckOutcome, Condition, ConditionResult, DoctorOptions, GatePack } from './engine/doctor.js';
+export { UsageError, RegistryError } from './engine/errors.js';

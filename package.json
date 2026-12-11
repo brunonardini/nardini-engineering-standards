@@ -15,6 +15,7 @@
     "test": "turbo run test",
     "test:scripts": "node --test scripts/*.test.mjs",
     "test:runtime": "node scripts/smoke-packages.mjs",
+    "validate:self": "node packages/nes-cli/dist/index.js validate typescript --registry packages/nes-registry/dist",
     "validate:registry": "turbo run validate:registry",
     "validate:repository": "node scripts/validate-repository.mjs",
     "changeset": "changeset",

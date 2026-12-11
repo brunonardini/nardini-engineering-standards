@@ -47,6 +47,7 @@
   "dependencies": {
     "ajv": "catalog:",
     "ajv-formats": "catalog:",
+    "ignore": "catalog:",
     "yaml": "catalog:"
   }
 }

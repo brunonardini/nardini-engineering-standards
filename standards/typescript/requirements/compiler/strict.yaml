@@ -1,0 +1,24 @@
+schemaVersion: '1.0.0'
+id: TS-CMP-001
+title: 'Strict type checking is enabled'
+category: compiler
+level: MUST
+severity: high
+description: 'Every TypeScript project configuration must enable the strict compiler option.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: strict
+      type: deterministic
+      purpose: verification
+      check: typescript.compiler.strict
+recommendation:
+  summary: 'Set "strict": true in compilerOptions and fix the reported type errors.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-cmp-001-strict-type-checking-is-enabled
+  - type: external
+    target: https://www.typescriptlang.org/tsconfig/#strict
+tags:
+  - compiler

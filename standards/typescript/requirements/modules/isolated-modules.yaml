@@ -1,0 +1,24 @@
+schemaVersion: '1.0.0'
+id: TS-MOD-003
+title: 'Files compile in isolation'
+category: modules
+level: SHOULD
+severity: low
+description: 'Project configurations should enable isolatedModules, either directly or through verbatimModuleSyntax, so single-file transpilers handle every file correctly.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: isolated-modules
+      type: deterministic
+      purpose: verification
+      check: typescript.modules.isolated-modules
+recommendation:
+  summary: 'Set "isolatedModules": true, or enable verbatimModuleSyntax, which implies it.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-mod-003-files-compile-in-isolation
+  - type: external
+    target: https://www.typescriptlang.org/tsconfig/#isolatedModules
+tags:
+  - modules

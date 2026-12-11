@@ -1,0 +1,24 @@
+schemaVersion: '1.0.0'
+id: TS-LNT-001
+title: 'ESLint uses typescript-eslint'
+category: linting
+level: SHOULD
+severity: medium
+description: 'The project should lint TypeScript with ESLint (flat configuration) and a typescript-eslint shared configuration such as recommended or strict.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: typescript-eslint
+      type: deterministic
+      purpose: verification
+      check: typescript.linting.typescript-eslint
+recommendation:
+  summary: 'Add eslint and typescript-eslint and extend a typescript-eslint configuration in eslint.config.js.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-lnt-001-eslint-uses-typescript-eslint
+  - type: external
+    target: https://typescript-eslint.io/getting-started/
+tags:
+  - linting

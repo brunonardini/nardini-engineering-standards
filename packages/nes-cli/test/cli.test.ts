@@ -16,12 +16,12 @@ test.each(['', '--help', '-h'])('explains implemented functionality with %s', (a
   const result = spawnSync(process.execPath, [entry, ...(argument ? [argument] : [])], { encoding: 'utf8' });
   expect(result.status).toBe(0);
   expect(result.stdout).toContain('Usage: nes');
-  expect(result.stdout).toContain('Only help and engine version');
-  expect(result.stdout).toContain('Planned: doctor, validate, install, fix, apply, requirements, report, and skills.');
+  expect(result.stdout).toContain('Planned: install, fix, apply, report render, and skills.');
+  expect(result.stdout).toContain('doctor [options] <domain>');
   expect(result.stderr).toBe('');
 });
 
-test.each(['doctor', 'doctor ts', 'validate', 'install', 'fix', 'apply', 'requirements', 'report', 'skills', 'init', 'sync', 'version extra', '--unknown', 'version --unknown', '--version=extra'])('rejects unsupported invocation %s', (command) => {
+test.each(['doctor', 'doctor ts', 'validate', 'requirements show', 'report validate', 'install', 'fix', 'apply', 'skills', 'init', 'sync', 'version extra', '--unknown', 'version --unknown', '--version=extra'])('rejects unsupported invocation %s', (command) => {
   const result = spawnSync(process.execPath, [entry, ...command.split(' ')], { encoding: 'utf8' });
   expect(result.status).toBe(64);
   expect(result.stderr).toContain('error:');

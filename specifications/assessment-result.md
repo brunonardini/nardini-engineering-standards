@@ -27,7 +27,7 @@ An Assessment Result records one strategy's evaluation of one requirement in one
 
 Scope: required `type` (`repository`, `workspace`, `package`, `configuration`, `file`, `symbol`) and `path`; `symbol` is required for symbol scope and otherwise omitted. Use the same normalized scope identity throughout a report (type, path, symbol if present). Scope identifiers must not rely on machine-specific absolute paths.
 
-Evaluator: required `type` (`quality-gate`, `heuristic`, `agent`, `human`, `engine`), `id`; optional `version`, `provider`, `model`. `engine` represents a scheduled but unperformed evaluation or an operational error; it does not claim to have performed a semantic review. A deterministic quality gate uses `quality-gate`, a heuristic check uses `heuristic`, and completed semantic assessment uses `agent` or `human`. Provider and model metadata are optional and never invented.
+Evaluator: required `type` (`quality-gate`, `heuristic`, `agent`, `human`, `engine`), `id`; optional `version`, `provider`, `model`. `engine` represents a scheduled but unperformed evaluation, an operational error, or non-applicability that the engine established from a registered applicability condition (`NOT_APPLICABLE`, with evidence); it does not claim to have performed any assessment. A deterministic quality gate uses `quality-gate`, a heuristic check uses `heuristic`, and completed semantic assessment uses `agent` or `human`. Provider and model metadata are optional and never invented.
 
 ## 3. Status semantics and invariants
 

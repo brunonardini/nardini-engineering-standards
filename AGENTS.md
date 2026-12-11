@@ -36,13 +36,14 @@ premature abstraction; self-compliance with adopted NES standards.
   justification, owner, and expiry or review date.
 
 Do not duplicate normative content across pillars. Reference canonical IDs.
-No substantive distributable catalog or consumer gates exist yet.
+The TypeScript standard (`typescript`, alias `ts`) is the first distributed domain.
 
 ## Architecture and boundaries
 
 - `packages/nes-cli`: ESM TypeScript presentation and argument handling; executable
-  `nes`. Delegate domain logic to `nes-core`. Only help and engine version reporting
-  exist. Unimplemented commands must fail honestly.
+  `nes`. Delegate domain logic to `nes-core`. Implements `version`, `doctor`,
+  `validate`, `requirements` and `report validate`; unimplemented commands must
+  fail honestly.
   Use Commander for parsing/help and picocolors for terminal-aware styling; see
   README.md's CLI implementation section for output and interaction contracts.
   Use `@inquirer/prompts` when implementing the first interactive flow, adding the
@@ -50,9 +51,14 @@ No substantive distributable catalog or consumer gates exist yet.
 - `packages/nes-core`: CLI-independent programmatic engine. Exposes version
   metadata and Assessment Protocol v1 contracts,
   offline structural/semantic validators, registry-context checks, aggregation,
-  derived-report validation, and Change Plan validation and display diffs. Future discovery, Registry resolution and
-  caching, integrity, compatibility, diagnosis, validation, change planning and
-  opt-in configuration belong here.
+  derived-report validation, Change Plan validation and display diffs, and the
+  doctor engine (project snapshots, Registry loading and verification, check
+  execution, report production). Future Registry downloads and caching,
+  compatibility, change planning and opt-in configuration belong here.
+- `packages/nes-gates-*`: trusted checks and conditions of one domain, with
+  pinned tools, shipped as CLI dependencies. Registry content never supplies
+  executable code. Checks read project files as data, never execute project
+  code, and turn incomplete readings into unresolved results, never passes.
 - `packages/nes-registry`: generated artifact distribution. Build deterministically
   from canonical pillars; never manually duplicate or edit generated content.
   Preserve sorted portable paths, byte integrity, and absence of timestamps.
@@ -65,7 +71,8 @@ Package names are provisionally `@nardini/nes-cli`, `@nardini/nes-core`, and
 `@nardini/nes-registry` because unscoped `nes-core` is occupied. Scope ownership is
 unverified. Preserve `nes` as the executable. Do not advertise public availability.
 Do not add speculative packages, adapters, schemas, frameworks, or abstractions.
-Assessment Protocol v1 schemas are implemented; consumer commands remain planned.
+Assessment Protocol v1 schemas are implemented; install, fix, apply, report
+rendering, skill installation and Registry downloads remain planned.
 
 ## Consumer behavior constraints
 
@@ -113,6 +120,7 @@ compatibility requirements before upgrading; update pins and lockfile together.
 - `pnpm test:runtime`: prebuilt package smoke test on the current Node.js (after build).
 - `pnpm validate:registry`: build the Registry and verify integrity without caching the check.
 - `pnpm validate:repository`: repository boundaries and independent release configuration.
+- `pnpm validate:self`: `nes validate typescript` on this repository (after build).
 - `pnpm changeset`: record affected package releases.
 - `pnpm version-packages`: apply release versions and changelogs; writes files.
 
@@ -167,7 +175,8 @@ migration guidance.
    guidance consistent. Preserve consumer local customizations and surface conflicts.
 4. Run relevant supported checks; for foundation changes run frozen installation,
    `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:scripts`, `pnpm build`,
-   `pnpm validate:registry`, and `pnpm validate:repository` individually.
+   `pnpm validate:registry`, `pnpm validate:repository` and `pnpm validate:self`
+   individually.
    Add meaningful tests for new executable behavior.
 5. Review the diff for unrelated edits, secrets, broken references, unsupported
    claims, generated content, and accidental overwrites. Add required changesets.
@@ -198,4 +207,5 @@ Human compliance criteria must remain explicit where automation is insufficient.
   snapshot agreement. Missing context is reported explicitly; declarations never
   prove semantic truth, filesystem discovery or snapshot consistency.
 - Protocol changes affect nes-core releases; pillar content changes affect Registry
-  releases. Do not pin Registry releases in the engine. Doctor execution remains planned.
+  releases. Do not pin Registry releases in the engine. Gate changes affect the
+  gate package and the CLI that ships it.

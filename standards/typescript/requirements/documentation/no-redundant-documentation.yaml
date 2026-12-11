@@ -1,0 +1,30 @@
+schemaVersion: '1.0.0'
+id: TS-DOC-004
+title: 'No redundant documentation'
+category: documentation
+level: SHOULD
+severity: low
+description: 'Documentation comments should add information that is not easily inferred from names, signatures, types or surrounding code. Comments that only restate them should be improved or removed.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: redundancy-detection
+      type: heuristic
+      purpose: candidate-discovery
+      check: typescript.documentation.redundancy
+    - id: semantic-review
+      type: semantic
+      purpose: verification
+      guidance:
+        - 'Judge each candidate and each reviewed comment by the information it adds beyond the name, signature and types.'
+        - 'A comment that only restates the name or the types is a violation; a short summary that adds domain meaning is not.'
+        - 'Prefer improving the comment over deleting it when a non-obvious contract exists.'
+        - 'Do not classify uncertain cases as confirmed violations; record them with a limitation instead.'
+recommendation:
+  summary: 'Remove comments that restate the code, or rewrite them to state the contract they leave implicit.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-doc-004-no-redundant-documentation
+tags:
+  - documentation

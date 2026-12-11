@@ -1,6 +1,6 @@
 {
   "name": "@nardini/nes-gates",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "NES quality gates: trusted checks for each standard domain",
   "type": "module",
   "license": "MIT",

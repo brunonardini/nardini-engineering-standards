@@ -1,5 +1,19 @@
 # @nardini/nes-registry
 
+## 0.2.0
+
+### Minor Changes
+
+- 8a510c0: Add the TypeScript Engineering Standard 1.0.0 (`typescript`, alias `ts`): a
+  catalog of 17 requirements across documentation, compiler, modules and linting,
+  the normative standard document, TypeScript agent rules, the
+  `nes-doctor-typescript` skill for semantic review, and quality-gate definitions.
+
+### Patch Changes
+
+- 61b831a: The TypeScript quality-gate definitions name the `@nardini/nes-gates` package,
+  where the TypeScript checks now live.
+
 ## 0.1.0
 
 ### Minor Changes

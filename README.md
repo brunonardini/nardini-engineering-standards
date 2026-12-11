@@ -22,14 +22,19 @@ This repository contains the technical foundation, with no public NES releases:
   TSDoc syntax checks, Vitest, and independent Changesets versioning.
 - Versioned assessment contracts, generated TypeScript, offline structural and
   semantic validation, candidate resolution and derived-report integrity.
-- A minimal engine and CLI supporting help and engine version reporting.
+- The TypeScript Engineering Standard (`typescript`, alias `ts`): 17 requirements
+  across documentation, compiler, modules and linting, with agent rules, the
+  `nes-doctor-typescript` skill and quality-gate definitions.
+- An engine and CLI with `nes doctor`, `nes validate`, `nes requirements` and
+  `nes report validate`, reading Registry content from a local directory, and
+  the `@nardini/nes-gates-typescript` checks.
 - Deterministic Registry packaging of the four canonical pillar directories,
   a SHA-256 manifest, and read-only distribution verification.
 - CI validation and release PR automation, with publication disabled by default.
 
-Consumer diagnosis, validation, installation, automatic fixes, agent skill
-integration and a substantive standards catalog are planned. The pillar READMEs describe their
-responsibilities; they do not constitute an implemented compliance catalog.
+Registry downloads, installation, automatic fixes, plan application, report
+rendering and skill installation are planned. This repository validates itself
+against the TypeScript standard in CI (`pnpm validate:self`).
 
 ## Four pillars
 
@@ -56,15 +61,22 @@ simplicity over premature abstraction. NES must comply with the standards it ado
 
 ## Architecture
 
-The **NES Engine** contains `packages/nes-cli` and `packages/nes-core`. The CLI owns
-argument handling and presentation, delegating domain behavior to the core. The
-core exposes engine version metadata, Assessment Protocol v1 contracts (including
-Change Plan validation and diffs), offline
-validators, registry-context checks and pure aggregation. Future project
-discovery, Registry resolution and caching, integrity verification,
-compatibility, diagnosis, validation, change planning for installation and fixes,
-and opt-in configuration belong in the core.
-The core must remain independent of CLI concerns.
+The **NES Engine** contains `packages/nes-cli`, `packages/nes-core` and the gate
+packages. The CLI owns argument handling and presentation, delegating domain
+behavior to the core. The core exposes engine version metadata, Assessment
+Protocol v1 contracts (including Change Plan validation and diffs), offline
+validators, registry-context checks and pure aggregation, plus the doctor
+engine: read-only project snapshots that honor `.gitignore`, Registry loading
+with SHA-256 verification, requirement selection, applicability, execution of
+registered checks and validated report production. Future Registry downloads
+and caching, compatibility, change planning for installation and fixes, and
+opt-in configuration belong in the core. The core must remain independent of
+CLI concerns.
+
+**Gate packages** such as `packages/nes-gates-typescript` implement the trusted
+checks and applicability conditions of one domain with pinned tools. The CLI
+depends on them at fixed versions. Registry content only names checks; it never
+supplies executable code, and checks never execute project code.
 
 The **NES Registry**, `packages/nes-registry`, distributes canonical pillar content.
 Its build produces `dist/artifacts/`, a sorted `dist/manifest.json`, and the MIT
@@ -164,7 +176,8 @@ nardini-engineering-standards/
 ├── quality-gates/              # Canonical consumer gate content
 ├── packages/
 │   ├── nes-cli/                # Argument handling and output; nes executable
-│   ├── nes-core/               # Programmatic engine foundation
+│   ├── nes-core/               # Programmatic engine and contracts
+│   ├── nes-gates-typescript/   # Trusted checks for the TypeScript standard
 │   └── nes-registry/           # Generated distribution of canonical artifacts
 ├── scripts/                    # Repository validation and release guards
 ├── AGENTS.md
@@ -221,6 +234,7 @@ the prebuilt packages, without pnpm or the TypeScript toolchain.
 | `pnpm test:runtime` | Exercise prebuilt core and CLI on the current Node.js; requires a prior build. |
 | `pnpm validate:registry` | Build the Registry and verify its integrity without caching the check. |
 | `pnpm validate:repository` | Check repository boundaries, independent release configuration, and that nothing links to disposable work items. |
+| `pnpm validate:self` | Run `nes validate typescript` on this repository with the built Registry; requires a prior build. |
 | `pnpm changeset` | Record affected packages and release intent interactively. |
 | `pnpm version-packages` | Apply pending version changes and package changelogs; modifies files. |
 
@@ -228,10 +242,14 @@ After building, exercise the local CLI with:
 
 ```bash
 node packages/nes-cli/dist/index.js --help
-node packages/nes-cli/dist/index.js version
+node packages/nes-cli/dist/index.js doctor ts --registry packages/nes-registry/dist
+node packages/nes-cli/dist/index.js requirements show TS-DOC-005 --registry packages/nes-registry/dist
 ```
 
-Only help and engine version reporting work today. Unsupported commands exit 64.
+`doctor` and `validate` assess the current directory. `--registry <path>` is
+required until Registry downloads exist. Use `--category` to select categories,
+`--format json` for the canonical Diagnostic Report and `--output <path>` to
+write it to a file; nothing else is ever written. Planned commands exit 64.
 No public installation command is provided because the packages are unreleased.
 
 ### CLI implementation
@@ -242,7 +260,8 @@ argument parsing, subcommands, generated help, and usage diagnostics. Running
 engine version and unresolved Registry. Invalid invocations exit 64 (`EX_USAGE`)
 with Commander diagnostics and help on stderr, distinct from operational failure
 (1), non-compliance (2) and undetermined compliance (3). Help and version output go to stdout and exit 0.
-Planned consumer commands remain unsupported.
+Unknown domains and categories are usage errors. Text output labels failed SHOULD
+requirements as WARN, because they do not block mandatory compliance.
 
 Use [picocolors](https://github.com/alexeyraspopov/picocolors) for presentation:
 the engine version is highlighted and usage errors are red when the corresponding
@@ -358,13 +377,13 @@ same read-only validation job and no npm access. See `.changeset/README.md` for
 contributor release guidance. `pnpm release:prepare` is a CI-context preparation
 command; `pnpm release` is guarded and submits the prepared artifact to staging.
 
-## Planned consumer interface and roadmap
+## Consumer interface and roadmap
 
-These commands describe future contracts, except the minimal version output above.
-They accept a canonical domain ID or alias (`typescript`, `ts`) and
-`--category <category>`:
+Commands accept a canonical domain ID or alias (`typescript`, `ts`) and
+`--category <category>`. `doctor`, `validate`, `requirements` and
+`report validate` are implemented; the others are planned:
 
-| Command | Intended responsibility |
+| Command | Responsibility |
 | --- | --- |
 | `nes doctor <domain>` | Informational, read-only diagnosis; exits 0 when it completes, even with violations. |
 | `nes validate <domain>` | Same aggregation in enforcement mode for mandatory requirements; exits 2 when non-compliant, 3 when undetermined. |
@@ -372,7 +391,7 @@ They accept a canonical domain ID or alias (`typescript`, `ts`) and
 | `nes fix <domain>` | Apply automatic remediations identified by `fixId`. |
 | `nes apply <plan.json>` | Apply a reviewed Change Plan exactly as approved. |
 | `nes requirements` | List requirements and show their content and semantic guidance. |
-| `nes report` | Validate a derived report against its original and render reports. |
+| `nes report` | Validate a derived report against its original (implemented) and render reports (planned). |
 | `nes skills install <domain>` | Install the domain's agent skill in the user or project scope. |
 | `nes version` | Eventually report engine and resolved Registry versions. |
 

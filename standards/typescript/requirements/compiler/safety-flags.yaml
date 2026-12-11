@@ -1,0 +1,22 @@
+schemaVersion: '1.0.0'
+id: TS-CMP-004
+title: 'Additional safety checks are enabled'
+category: compiler
+level: SHOULD
+severity: low
+description: 'Project configurations should enable noImplicitOverride, noFallthroughCasesInSwitch and noImplicitReturns.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: safety-flags
+      type: deterministic
+      purpose: verification
+      check: typescript.compiler.safety-flags
+recommendation:
+  summary: 'Enable the missing flags in compilerOptions.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-cmp-004-additional-safety-checks-are-enabled
+tags:
+  - compiler

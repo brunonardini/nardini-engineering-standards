@@ -1,0 +1,22 @@
+schemaVersion: '1.0.0'
+id: TS-LNT-002
+title: 'The TSDoc lint rule reports errors'
+category: linting
+level: SHOULD
+severity: low
+description: 'The ESLint configuration should enable the tsdoc/syntax rule from eslint-plugin-tsdoc as an error, so editors and CI report TSDoc syntax problems.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: tsdoc-rule
+      type: deterministic
+      purpose: verification
+      check: typescript.linting.tsdoc-rule
+recommendation:
+  summary: 'Add eslint-plugin-tsdoc and set the ''tsdoc/syntax'' rule to ''error''.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-lnt-002-the-tsdoc-lint-rule-reports-errors
+tags:
+  - linting

@@ -54,9 +54,10 @@ export function assessmentDiagnostics(a: AssessmentResult, strategy?: Strategy, 
   if (strategy?.purpose === 'candidate-discovery' && (['PASS', 'FAIL'].includes(a.status) || violations.length)) add('/status', 'DISCOVERY_CLAIM', 'Candidate discovery cannot establish compliance or violations.');
   if (strategy?.purpose === 'candidate-discovery' && a.status === 'REVIEW_REQUIRED' && !candidates.length && !limitations) add('/limitations', 'VERIFICATION_PENDING', 'Candidate-free discovery must explain pending verification.');
   if (strategy) {
-    const completed = !['NOT_EVALUATED', 'ERROR'].includes(a.status);
+    // The engine records unperformed work, operational errors and applicability it decided from a registered condition.
+    const engineStatus = ['NOT_EVALUATED', 'ERROR', 'NOT_APPLICABLE'].includes(a.status);
     const allowed = strategy.type === 'semantic' ? ['human', 'agent'] : [strategy.type === 'heuristic' ? 'heuristic' : 'quality-gate'];
-    if (!allowed.includes(a.evaluator.type) && !(a.evaluator.type === 'engine' && !completed)) add('/evaluator/type', 'EVALUATOR_MISMATCH', 'Evaluator does not match the strategy or execution state.');
+    if (!allowed.includes(a.evaluator.type) && !(a.evaluator.type === 'engine' && engineStatus)) add('/evaluator/type', 'EVALUATOR_MISMATCH', 'Evaluator does not match the strategy or execution state.');
   }
   const c = a.coverage;
   if (c.discovered !== undefined && c.evaluated !== undefined && c.excluded !== undefined) {

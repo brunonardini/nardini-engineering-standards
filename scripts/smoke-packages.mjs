@@ -26,5 +26,10 @@ assert.equal(version.status, 0, version.stderr);
 assert.match(version.stdout, new RegExp('NES engine ' + core.engineVersion.replaceAll('.', '\\.')));
 const usage = spawnSync(process.execPath, [cli.pathname, '--unknown'], { encoding: 'utf8' });
 assert.equal(usage.status, 64, usage.stderr);
+// The TypeScript gates (compiler and TSDoc parser) must also run on the minimum runtime.
+const registry = new URL('packages/nes-registry/dist', root).pathname;
+const doctor = spawnSync(process.execPath, [cli.pathname, 'doctor', 'typescript', '--registry', registry, '--format', 'json'], { cwd: root, encoding: 'utf8' });
+assert.equal(doctor.status, 0, doctor.stderr);
+assert.deepEqual(core.validateReport(JSON.parse(doctor.stdout)).diagnostics, []);
 
 console.log('Prebuilt packages verified on Node.js ' + process.version + '.');

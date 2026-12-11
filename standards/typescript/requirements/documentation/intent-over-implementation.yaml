@@ -1,0 +1,25 @@
+schemaVersion: '1.0.0'
+id: TS-DOC-006
+title: 'Comments explain intent, not implementation'
+category: documentation
+level: SHOULD
+severity: low
+description: 'Comments should explain why code exists and which constraints it honors, not narrate what each statement does.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: semantic-review
+      type: semantic
+      purpose: verification
+      guidance:
+        - 'Review comments in the assessed scope, prioritizing exported declarations and complex logic.'
+        - 'A comment that narrates statements the code already shows is a violation; one that explains a reason, constraint or trade-off is not.'
+        - 'Base every conclusion on the specific comment and the code it describes.'
+recommendation:
+  summary: 'Replace narrating comments with the reason, constraint or trade-off behind the code.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-doc-006-comments-explain-intent-not-implementation
+tags:
+  - documentation

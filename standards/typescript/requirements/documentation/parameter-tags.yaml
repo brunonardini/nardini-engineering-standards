@@ -1,0 +1,22 @@
+schemaVersion: '1.0.0'
+id: TS-DOC-002
+title: 'Parameter tags match declarations'
+category: documentation
+level: MUST
+severity: medium
+description: 'Every @param and @typeParam tag must name an existing parameter or type parameter of the documented declaration. Undocumented parameters are allowed.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: parameters
+      type: deterministic
+      purpose: verification
+      check: typescript.documentation.parameters
+recommendation:
+  summary: 'Rename or remove tags that reference parameters that no longer exist.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-doc-002-parameter-tags-match-declarations
+tags:
+  - documentation

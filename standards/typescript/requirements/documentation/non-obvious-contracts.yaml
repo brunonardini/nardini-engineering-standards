@@ -1,0 +1,30 @@
+schemaVersion: '1.0.0'
+id: TS-DOC-005
+title: 'Non-obvious contracts are documented'
+category: documentation
+level: SHOULD
+severity: medium
+description: 'Exported declarations should document non-obvious contracts: invariants, side effects, thrown errors, units, ordering, concurrency and business rules that callers cannot infer from the signature.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: contract-detection
+      type: heuristic
+      purpose: candidate-discovery
+      check: typescript.documentation.contracts
+    - id: semantic-review
+      type: semantic
+      purpose: verification
+      guidance:
+        - 'For each candidate, read the implementation and its callers to identify contracts a caller must know.'
+        - 'Thrown errors, side effects (I/O, mutation, global state), units and preconditions that the signature does not express must be documented.'
+        - 'Obvious behavior that the name and types already express needs no comment; absence of a comment is not a violation by itself.'
+        - 'Cite the code that establishes the contract as evidence.'
+recommendation:
+  summary: 'Document the thrown errors, side effects and constraints callers depend on, for example with @throws and @remarks.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-doc-005-non-obvious-contracts-are-documented
+tags:
+  - documentation

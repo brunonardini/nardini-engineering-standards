@@ -1,0 +1,22 @@
+schemaVersion: '1.0.0'
+id: TS-DOC-003
+title: 'Deprecations explain the alternative or reason'
+category: documentation
+level: SHOULD
+severity: low
+description: 'Every @deprecated tag should explain what to use instead or why the API is deprecated.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: deprecation
+      type: deterministic
+      purpose: verification
+      check: typescript.documentation.deprecation
+recommendation:
+  summary: 'Add guidance text to the @deprecated tag.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-doc-003-deprecations-explain-the-alternative-or-reason
+tags:
+  - documentation

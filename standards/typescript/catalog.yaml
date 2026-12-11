@@ -1,0 +1,23 @@
+schemaVersion: '1.0.0'
+id: typescript
+version: '1.0.0'
+title: TypeScript Engineering Standard
+aliases: [ts]
+requirements:
+  - requirements/documentation/tsdoc-syntax.yaml
+  - requirements/documentation/parameter-tags.yaml
+  - requirements/documentation/deprecation-guidance.yaml
+  - requirements/documentation/no-redundant-documentation.yaml
+  - requirements/documentation/non-obvious-contracts.yaml
+  - requirements/documentation/intent-over-implementation.yaml
+  - requirements/compiler/strict.yaml
+  - requirements/compiler/unchecked-indexed-access.yaml
+  - requirements/compiler/exact-optional-property-types.yaml
+  - requirements/compiler/safety-flags.yaml
+  - requirements/modules/resolution.yaml
+  - requirements/modules/verbatim-module-syntax.yaml
+  - requirements/modules/isolated-modules.yaml
+  - requirements/linting/typescript-eslint.yaml
+  - requirements/linting/tsdoc-rule.yaml
+  - requirements/linting/max-warnings.yaml
+  - requirements/linting/lint-script.yaml

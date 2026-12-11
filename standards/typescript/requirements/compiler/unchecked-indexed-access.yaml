@@ -1,0 +1,24 @@
+schemaVersion: '1.0.0'
+id: TS-CMP-002
+title: 'Indexed access includes undefined'
+category: compiler
+level: SHOULD
+severity: medium
+description: 'Project configurations should enable noUncheckedIndexedAccess, so index and record access include undefined in their type.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: unchecked-indexed-access
+      type: deterministic
+      purpose: verification
+      check: typescript.compiler.unchecked-indexed-access
+recommendation:
+  summary: 'Set "noUncheckedIndexedAccess": true and handle the possibly undefined values.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-cmp-002-indexed-access-includes-undefined
+  - type: external
+    target: https://www.typescriptlang.org/tsconfig/#noUncheckedIndexedAccess
+tags:
+  - compiler

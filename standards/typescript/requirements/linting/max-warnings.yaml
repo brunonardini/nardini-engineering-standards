@@ -1,0 +1,22 @@
+schemaVersion: '1.0.0'
+id: TS-LNT-003
+title: 'Lint fails on warnings'
+category: linting
+level: SHOULD
+severity: low
+description: 'The lint script should fail when ESLint reports warnings, for example with --max-warnings 0.'
+applicability:
+  condition: project.has-typescript
+assessment:
+  strategies:
+    - id: max-warnings
+      type: deterministic
+      purpose: verification
+      check: typescript.linting.max-warnings
+recommendation:
+  summary: 'Add --max-warnings 0 to the lint script.'
+references:
+  - type: standard
+    target: typescript/README.md#ts-lnt-003-lint-fails-on-warnings
+tags:
+  - linting

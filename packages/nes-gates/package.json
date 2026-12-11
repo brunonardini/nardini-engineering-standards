@@ -1,13 +1,13 @@
 {
-  "name": "@nardini/nes-gates-typescript",
+  "name": "@nardini/nes-gates",
   "version": "0.0.0",
-  "description": "NES quality gates for the TypeScript engineering standard",
+  "description": "NES quality gates: trusted checks for each standard domain",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/brunonardini/nardini-engineering-standards.git",
-    "directory": "packages/nes-gates-typescript"
+    "directory": "packages/nes-gates"
   },
   "engines": {
     "node": ">=24"
@@ -17,9 +17,9 @@
     "LICENSE"
   ],
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+    "./typescript": {
+      "types": "./dist/typescript/index.d.ts",
+      "import": "./dist/typescript/index.js"
     }
   },
   "scripts": {

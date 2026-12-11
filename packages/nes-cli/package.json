@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "@nardini/nes-core": "workspace:^",
-    "@nardini/nes-gates-typescript": "workspace:^",
+    "@nardini/nes-gates": "workspace:^",
     "commander": "catalog:",
     "picocolors": "catalog:"
   },

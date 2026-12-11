@@ -7,7 +7,7 @@ const changesets = await json('.changeset/config.json');
 assert.equal(root.private, true);
 assert.deepEqual(changesets.fixed, []);
 assert.deepEqual(changesets.linked, []);
-for (const name of ['nes-cli', 'nes-core', 'nes-registry', 'nes-gates-typescript']) {
+for (const name of ['nes-cli', 'nes-core', 'nes-registry', 'nes-gates']) {
   const pkg = await json('packages/' + name + '/package.json');
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.license, 'MIT');
@@ -20,7 +20,7 @@ const cli = await json('packages/nes-cli/package.json');
 assert.equal(cli.dependencies['@nardini/nes-core'], 'workspace:^');
 assert.equal(cli.bin.nes, 'dist/index.js');
 // Checks are trusted code shipped with the engine; the Registry only distributes data.
-assert.equal(cli.dependencies['@nardini/nes-gates-typescript'], 'workspace:^');
+assert.equal(cli.dependencies['@nardini/nes-gates'], 'workspace:^');
 // Normative specifications are permanent; they must not depend on disposable work items.
 const specifications = (await readdir(new URL('../specifications/', import.meta.url))).filter(name => name.endsWith('.md'));
 for (const name of specifications) {

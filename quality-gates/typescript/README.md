@@ -2,7 +2,7 @@
 
 Deterministic and heuristic checks for the
 [TypeScript Engineering Standard](../../standards/typescript/README.md),
-implemented by the `@nardini/nes-gates-typescript` package and run by
+implemented by the `typescript` module of the `@nardini/nes-gates` package and run by
 `nes doctor typescript` and `nes validate typescript`.
 
 ## Execution model

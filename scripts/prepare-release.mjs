@@ -21,6 +21,10 @@ function changeset(args) {
 changeset(['publish-plan', '--output', planPath]);
 const entries = publishEntries(JSON.parse(await readFile(planPath, 'utf8')));
 if (entries.length > 0) {
+  // `changeset pack` packs packages in parallel, so build everything first, in dependency order.
+  const build = spawnSync('pnpm', ['build'], { stdio: 'inherit' });
+  if (build.error) throw build.error;
+  assert.equal(build.status, 0, 'Build before packing failed');
   changeset(['pack', '--from-publish-plan', planPath, '--out-dir', output]);
   await writeFile(resolve(output, 'release-context.json'), JSON.stringify({
     repository: process.env.GITHUB_REPOSITORY, sha: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID

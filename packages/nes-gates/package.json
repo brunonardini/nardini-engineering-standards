@@ -26,7 +26,7 @@
     "build": "node ../../scripts/clean-dist.mjs && tsc -p tsconfig.build.json && node ../../scripts/copy-license.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prepack": "pnpm build"
+    "prepack": "node ../../scripts/check-dist.mjs"
   },
   "dependencies": {
     "@microsoft/tsdoc": "catalog:",

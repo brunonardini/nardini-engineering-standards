@@ -1,5 +1,11 @@
 # @nardini/nes-core
 
+## 0.3.1
+
+### Patch Changes
+
+- 49f905c: Add a package README with installation, usage and guarantees, shown on the npm package page.
+
 ## 0.3.0
 
 ### Minor Changes

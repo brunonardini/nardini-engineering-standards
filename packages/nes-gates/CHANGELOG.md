@@ -1,5 +1,13 @@
 # @nardini/nes-gates
 
+## 0.1.1
+
+### Patch Changes
+
+- 49f905c: Add a package README with installation, usage and guarantees, shown on the npm package page.
+- Updated dependencies [49f905c]
+  - @nardini/nes-core@0.3.1
+
 ## 0.1.0
 
 ### Minor Changes

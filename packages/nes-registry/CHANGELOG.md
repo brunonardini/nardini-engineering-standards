@@ -1,5 +1,11 @@
 # @nardini/nes-registry
 
+## 0.2.1
+
+### Patch Changes
+
+- 49f905c: Add a package README with installation, usage and guarantees, shown on the npm package page.
+
 ## 0.2.0
 
 ### Minor Changes

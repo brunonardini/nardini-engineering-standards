@@ -8,6 +8,7 @@ import type { EngineeringCatalog } from '../generated/engineering-catalog.js';
 import type { AssessmentResult } from '../generated/assessment-result.js';
 import type { DiagnosticReport } from '../generated/diagnostic-report.js';
 import type { ChangePlan } from '../generated/change-plan.js';
+import type { AdoptionPlan } from '../generated/adoption-plan.js';
 
 export interface Diagnostic {
   path: string;
@@ -22,6 +23,7 @@ export interface Validation<T> {
   warnings: Diagnostic[];
 }
 export interface Contracts {
+  'adoption-plan': AdoptionPlan;
   'engineering-requirement': EngineeringRequirement;
   'engineering-catalog': EngineeringCatalog;
   'assessment-result': AssessmentResult;
@@ -34,7 +36,7 @@ export const MAX_YAML_BYTES = 1_048_576;
 /** Reports grow with project size; callers may raise this bound explicitly. */
 export const DEFAULT_MAX_JSON_BYTES = 64 * 1_048_576;
 const SUPPORTED_VERSION = '1.0.0';
-const names = ['common', 'engineering-requirement', 'engineering-catalog', 'assessment-result', 'diagnostic-report', 'change-plan'];
+const names = ['common', 'engineering-requirement', 'engineering-catalog', 'assessment-result', 'diagnostic-report', 'change-plan', 'adoption-plan'];
 let ajv: Ajv2020 | undefined;
 
 /**

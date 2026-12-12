@@ -244,7 +244,7 @@ A `lint` script in `package.json` gives people and CI one way to lint.
 
 ## Compliance
 
-`nes doctor typescript` reports every requirement; `nes validate typescript`
+`nes doctor typescript` reports every requirement; `nes doctor typescript --check`
 enforces the MUST requirements (TS-DOC-001, TS-DOC-002 and TS-CMP-001).
 SHOULD requirements appear as recommendations. Semantic requirements remain
 unresolved until a human or an agent reviews them; because they are SHOULD,
@@ -252,3 +252,12 @@ they never block mandatory compliance.
 
 Exceptions require a documented scope, justification, owner and review date.
 Exception handling is not automated yet.
+
+## Adoption tooling
+
+`nes plan typescript` proposes selected configuration and tooling changes using
+the same assessment engine. `tooling.json` supplies exact default versions for
+missing development dependencies; existing dependency versions are preserved and
+their compatibility remains a review item. This metadata does not change any
+requirement or applicability rule. Planning never installs dependencies or
+executes project code, and omitting a requirement does not waive it.

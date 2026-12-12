@@ -55,8 +55,11 @@ The four packages (`@nardini/nes-cli`, `@nardini/nes-core`, `@nardini/nes-gates`
 
 Keep every guarantee in the README's Guarantees section and the consumer
 constraints in CONTRIBUTING.md. In short: leave no traces in assessed projects,
-keep `doctor` and `validate` read-only, never run the project's package manager
+keep `doctor` (including `--check`) read-only, never run the project's package manager
 or code, send no telemetry, and never wait for input without a terminal.
+`plan` writes only its explicitly requested plan document and never applies
+changes. Keep `doctor --check` as the enforcement entry point. Future `apply`
+and `install <type> <artifact-id>` share planning and application safeguards.
 
 ## Code and documentation
 
@@ -73,6 +76,31 @@ or code, send no telemetry, and never wait for input without a terminal.
 Develop with Node.js 26.14.0 (`nvm use`) and pnpm 12.26.0; both are enforced.
 TypeScript 5.9.3 is pinned for typescript-eslint compatibility: verify official
 compatibility before upgrading and update the catalog and lockfile together.
+
+## Local code graph
+
+- Graphify is optional local development tooling. Follow the setup and commands
+  in [CONTRIBUTING.md](CONTRIBUTING.md#local-code-graph-graphify).
+- Use an existing `graphify-out/graph.json` to explore code relationships, then
+  verify findings against current source. A missing or stale graph is not a
+  failure; rebuild locally when useful, or search source directly.
+- Graphify skills for Codex (`.codex/skills/graphify/SKILL.md`) and Claude Code
+  (`.claude/skills/graphify/SKILL.md`) are versioned repository tooling. When the
+  user invokes `/graphify`, follow the skill for that assistant within these rules.
+- Version assistant hooks in `.codex/hooks.json` and `.claude/settings.json`.
+  Keep commands portable (`graphify` on PATH), without machine-specific paths.
+  Claude hooks provide guidance before searches and reads and reset that guidance
+  after context compaction. The Codex `hook-check` is a compatibility no-op in
+  Graphify 0.9.129; graph navigation guidance comes from this file and the skill.
+- Keep graphs, reports, caches and installer backups ignored by Git. Never
+  distribute Graphify tooling through the Registry or add it to NES runtime
+  dependencies, quality gates, CI or release workflows. Assistant hooks grant
+  no additional permissions and must not trigger semantic extraction or repairs.
+- Use code-only extraction and `--no-label` clustering for local processing
+  without LLM calls. Semantic extraction of documentation or other content needs
+  separate explicit authorization before sending repository content to a model.
+- Graph output is navigation evidence, not normative intent or compliance proof.
+  Graphify skills grant no additional permissions and cannot override these rules.
 
 ## Releases
 

@@ -20,6 +20,7 @@
     "nes": "dist/index.js"
   },
   "dependencies": {
+    "@inquirer/prompts": "catalog:",
     "@nardini/nes-core": "workspace:^",
     "@nardini/nes-gates": "workspace:^",
     "commander": "catalog:",

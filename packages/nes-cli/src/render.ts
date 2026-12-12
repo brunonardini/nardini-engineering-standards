@@ -62,9 +62,13 @@ export function renderPlan(plan: AdoptionPlan, destination: string, roots: { pro
     for (const description of instructions.slice(0, PLAN_DETAIL_LIMIT)) lines.push('    - ' + description);
     if (instructions.length > PLAN_DETAIL_LIMIT) lines.push('    ' + colors.dim('... ' + (instructions.length - PLAN_DETAIL_LIMIT) + ' more instructions in the saved plan.'));
   }
-  lines.push('', 'Review the saved JSON plan. Applying plans is not available yet.',
-    colors.dim('Only the plan document was written. No planned changes were applied.'), '');
+  lines.push('', colors.dim('Only the plan document was written. No planned changes were applied.'), '');
   return lines.join('\n') + '\n';
+}
+
+/** Keep the complete command on its own line, without a prompt prefix that could be copied. */
+export function renderApplyCommand(command: string, colors: Colors): string {
+  return [colors.bold('Review and apply'), '', colors.bold(colors.cyan(command)), ''].join('\n') + '\n';
 }
 
 type Outcome = 'FAIL' | 'WARN' | 'PASS' | 'N/A' | 'REVIEW';

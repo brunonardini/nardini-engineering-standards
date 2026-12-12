@@ -31,7 +31,13 @@ function project(files: Record<string, string>): string {
   }
   return root;
 }
-const nes = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [entry, ...args], { cwd, encoding: 'utf8' });
+const nes = (cwd: string, ...args: string[]) => {
+  const result = spawnSync(process.execPath, [entry, ...args], { cwd, encoding: 'utf8' });
+  for (const output of [result.stdout, result.stderr]) {
+    if (output) { expect(output.startsWith('\n')).toBe(true); expect(output.endsWith('\n\n')).toBe(true); }
+  }
+  return result;
+};
 const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
 const options = { strict: true, noUncheckedIndexedAccess: true, exactOptionalPropertyTypes: true, noImplicitOverride: true,
   noFallthroughCasesInSwitch: true, noImplicitReturns: true, verbatimModuleSyntax: true, module: 'NodeNext', moduleResolution: 'NodeNext' };
@@ -319,7 +325,8 @@ describe('nes apply and install', () => {
     const output = join(directory, 'reviewed plan.json');
     const result = nes(root, 'plan', 'ts', '--registry', registry, '--output', output, ...selections.flatMap(id => ['--include', id]));
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain('Review and apply: nes apply ' + JSON.stringify(output));
+    expect(result.stdout).toContain('\nReview and apply\n\nnes apply ' + JSON.stringify(output) + ' --registry ' + JSON.stringify(registry) + '\n\n');
+    expect(result.stdout).not.toContain('Applying plans is not available yet.');
     return output;
   }
   it('previews, requires unattended approval, applies and rejects stale plans', () => {

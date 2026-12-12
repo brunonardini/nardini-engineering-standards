@@ -4,7 +4,7 @@ import { stripVTControlCharacters } from 'node:util';
 import type { AdoptionPlan, Change } from '@nardini/nes-core';
 import pc from 'picocolors';
 import { describe, expect, it } from 'vitest';
-import { renderPlan } from '../src/render.js';
+import { renderApplyCommand, renderPlan } from '../src/render.js';
 
 const fixture = (): AdoptionPlan => JSON.parse(readFileSync(new URL('../../nes-core/test/fixtures/adoption-plan.json', import.meta.url), 'utf8')) as AdoptionPlan;
 const roots = { project: resolve('fixture-project'), user: resolve('fixture-home') };
@@ -69,6 +69,11 @@ describe('plan presentation', () => {
     expect(styled).toContain('\u001b[');
     expect(plain).not.toContain('\u001b[');
     expect(stripVTControlCharacters(styled)).toBe(plain);
+    const command = 'nes apply "reviewed plan.json" --registry "local registry"';
+    const callToAction = renderApplyCommand(command, pc.createColors(true));
+    expect(callToAction).toContain(pc.createColors(true).bold(pc.createColors(true).cyan(command)));
+    expect(stripVTControlCharacters(callToAction)).toBe('Review and apply\n\n' + command + '\n\n');
+    expect(renderApplyCommand(command, pc.createColors(false))).toBe(stripVTControlCharacters(callToAction));
   });
   it('bounds long file lists and highlights planned deletions', () => {
     const plan = fixture();

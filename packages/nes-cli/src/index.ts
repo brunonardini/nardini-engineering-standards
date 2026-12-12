@@ -10,7 +10,22 @@ import { typescriptGates } from '@nardini/nes-gates/typescript';
 import { Command, CommanderError, Option } from 'commander';
 import pc from 'picocolors';
 import { checkbox, confirm, select } from '@inquirer/prompts';
-import { renderPlan, renderRequirement, renderText } from './render.js';
+import { renderApplyCommand, renderPlan, renderRequirement, renderText } from './render.js';
+
+// Frame each populated CLI stream once, leaving explicitly written documents untouched.
+const outputStreams = new Map<NodeJS.WriteStream, string>();
+function beginOutput(stream: NodeJS.WriteStream = process.stdout): void {
+  if (outputStreams.has(stream)) return;
+  stream.write('\n');
+  outputStreams.set(stream, '\n');
+}
+function writeOutput(text: string, stream: NodeJS.WriteStream = process.stdout): void {
+  if (!text) return;
+  const content = outputStreams.has(stream) ? text : text.replace(/^\n+/, '');
+  beginOutput(stream);
+  stream.write(content);
+  outputStreams.set(stream, ((outputStreams.get(stream) ?? '') + content).slice(-2));
+}
 
 // Keep redirected output free of ANSI codes, even when FORCE_COLOR is inherited.
 const useColor = !Object.hasOwn(process.env, 'NO_COLOR') && pc.isColorSupported;
@@ -30,6 +45,8 @@ const program = new Command()
   .allowExcessArguments(false)
   .showHelpAfterError()
   .configureOutput({
+    writeOut: text => writeOutput(text),
+    writeErr: text => writeOutput(text, process.stderr),
     outputError: (message, write) => write(errorColors.red(message))
   })
   .addHelpText('after', '\nRegistry content is read from --registry <path> until Registry downloads are implemented.\nPlanned: report render.')
@@ -38,7 +55,7 @@ const program = new Command()
 program.command('version')
   .description('report engine version and unresolved Registry')
   .allowExcessArguments(false)
-  .action(() => console.log(versionOutput));
+  .action(() => writeOutput(versionOutput + '\n'));
 
 const registryOption = () => new Option('--registry <path>', 'Registry directory containing manifest.json and artifacts/').makeOptionMandatory();
 const formatOption = () => new Option('--format <format>', 'output format').choices(['text', 'json']).default('text');
@@ -68,7 +85,7 @@ async function assess(domainName: string, options: AssessOptions): Promise<Diagn
   });
   const output = options.format === 'json' ? JSON.stringify(report, null, 2) + '\n' : renderText(report, domain.requirements, options.output ? pc.createColors(false) : outputColors);
   if (options.output) await writeFile(resolve(options.output), output);
-  else process.stdout.write(output);
+  else writeOutput(output);
   return report;
 }
 
@@ -109,21 +126,24 @@ program.command('plan')
     const project = await scanProject(process.cwd());
     const context = { registry, domain, project, gates: GATES[domain.id] ?? NO_GATES, engineVersion, ...(options.category ? { categories: options.category } : {}) };
     const prepared = await preparePlan(context);
-    if (options.list) { process.stdout.write(JSON.stringify(prepared.choices, null, 2) + '\n'); return; }
+    if (options.list) { writeOutput(JSON.stringify(prepared.choices, null, 2) + '\n'); return; }
     const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
     if (!interactive && !options.all && !options.include) throw new UsageError('Without a terminal, select --include <choice> or --all. Use --list to discover choices.');
+    if (interactive && !options.all && !options.include) beginOutput();
     const selections = options.all ? prepared.choices.map(choice => choice.id) : options.include
       ? options.include.filter(id => id !== 'none')
       : await checkbox({ message: 'Select changes to include. Unselected requirements remain pending.', choices: prepared.choices.map(choice => ({ name: choice.title, value: choice.id })) });
     const hasArtifacts = selections.some(id => id.startsWith('skill:') || id.startsWith('rule:'));
+    if (interactive && hasArtifacts && !options.scope) beginOutput();
     const scope = options.scope ?? (interactive && hasArtifacts ? await select({ message: 'Agent artifact scope', choices: [{ name: 'User (recommended)', value: 'user' as const }, { name: 'Project', value: 'project' as const }] }) : 'user');
     const plan = await createPlan({ ...context, selections, hostScope: scope, home: homedir() }, prepared);
     if ([...plan.project.changes, ...plan.artifacts.filter(a => a.scope === 'project').flatMap(a => a.plan.changes)].some(change => resolve(project.root, change.path) === destination)) throw new UsageError('Plan output cannot be a planned destination.');
     // The early check is advisory; exclusive creation still protects against a concurrent writer.
     const file = await open(destination, 'wx', 0o600);
     try { await file.writeFile(JSON.stringify(plan, null, 2) + '\n'); } finally { await file.close(); }
-    process.stdout.write(renderPlan(plan, destination, { project: project.root, user: homedir() }, outputColors));
-    console.log('Review and apply: nes apply ' + JSON.stringify(options.output ?? 'nes-' + domain.id + '-plan.json') + ' --registry ' + JSON.stringify(options.registry));
+    writeOutput(renderPlan(plan, destination, { project: project.root, user: homedir() }, outputColors));
+    const command = 'nes apply ' + JSON.stringify(options.output ?? 'nes-' + domain.id + '-plan.json') + ' --registry ' + JSON.stringify(options.registry);
+    writeOutput(renderApplyCommand(command, outputColors));
   });
 
 interface ApplicationOptions { registry: string; yes?: boolean; dryRun?: boolean; force?: boolean }
@@ -134,13 +154,13 @@ async function applySelectedPlan(plan: unknown, domainName: string, options: App
     project: process.cwd(), home: homedir(), domain,
     ...(options.force ? { force: true } : {}), ...(options.dryRun ? { dryRun: true } : {}),
     approve: async preview => {
-      process.stdout.write(preview);
+      writeOutput(preview);
       if (options.dryRun || options.yes) return true;
       if (!process.stdin.isTTY || !process.stdout.isTTY) throw new UsageError('Without a terminal, application requires --yes or --dry-run.');
       return confirm({ message: 'Apply these changes?', default: false });
     }
   });
-  console.log(result === 'applied' ? 'Plan applied. Review the instructions above.' : result === 'previewed' ? 'Dry run complete; no changes written.' : 'Application declined; no changes written.');
+  writeOutput((result === 'applied' ? 'Plan applied. Review the instructions above.' : result === 'previewed' ? 'Dry run complete; no changes written.' : 'Application declined; no changes written.') + '\n');
   if (result === 'declined') process.exitCode = 4;
 }
 
@@ -189,7 +209,7 @@ requirements.command('list')
     const unknown = (options.category ?? []).filter(c => !categories.includes(c));
     if (unknown.length) throw new UsageError('Unknown category: ' + unknown.join(', ') + '. Available: ' + categories.join(', ') + '.');
     const selected = domain.requirements.filter(r => !options.category || options.category.includes(r.category));
-    process.stdout.write(options.format === 'json' ? JSON.stringify(selected, null, 2) + '\n'
+    writeOutput(options.format === 'json' ? JSON.stringify(selected, null, 2) + '\n'
       : selected.map(r => r.id.padEnd(11) + ' ' + r.level.padEnd(6) + ' ' + r.category.padEnd(14) + ' ' + r.title).join('\n') + '\n');
   });
 requirements.command('show')
@@ -199,7 +219,7 @@ requirements.command('show')
   .addOption(formatOption())
   .action(async (ids: string[], options: { registry: string; format: string }) => {
     const found = findRequirements(await loadRegistry(resolve(options.registry)), ids);
-    process.stdout.write(options.format === 'json' ? JSON.stringify(found, null, 2) + '\n' : found.map(renderRequirement).join('\n\n') + '\n');
+    writeOutput(options.format === 'json' ? JSON.stringify(found, null, 2) + '\n' : found.map(renderRequirement).join('\n\n') + '\n');
   });
 
 const report = program.command('report').description('work with Diagnostic Reports').allowExcessArguments(false);
@@ -222,9 +242,9 @@ report.command('validate')
     const result = validateReport(input, {
       ...(domain ? { requirements: domain.requirements } : {}), ...(options.original ? { original: await read(options.original) } : {})
     });
-    for (const diagnostic of result.diagnostics) console.log('error ' + diagnostic.code + ' ' + (diagnostic.path || '/') + ': ' + diagnostic.message);
-    for (const warning of result.warnings) console.log('warning ' + warning.code + ' ' + (warning.path || '/') + ': ' + warning.message);
-    console.log(result.valid ? outputColors.green('Report is valid.') : outputColors.red('Report is invalid.'));
+    for (const diagnostic of result.diagnostics) writeOutput('error ' + diagnostic.code + ' ' + (diagnostic.path || '/') + ': ' + diagnostic.message + '\n');
+    for (const warning of result.warnings) writeOutput('warning ' + warning.code + ' ' + (warning.path || '/') + ': ' + warning.message + '\n');
+    writeOutput((result.valid ? outputColors.green('Report is valid.') : outputColors.red('Report is invalid.')) + '\n');
     process.exitCode = result.valid ? 0 : 1;
   });
 
@@ -240,7 +260,11 @@ try {
     process.exitCode = error.exitCode === 0 ? 0 : USAGE_ERROR;
   } else {
     const interrupted = error instanceof Error && ['ExitPromptError', 'AbortPromptError'].includes(error.name);
-    process.stderr.write(errorColors.red('error: ' + (interrupted ? 'Operation interrupted before writing.' : error instanceof Error ? error.message : String(error))) + '\n');
+    writeOutput(errorColors.red('error: ' + (interrupted ? 'Operation interrupted before writing.' : error instanceof Error ? error.message : String(error))) + '\n', process.stderr);
     process.exitCode = interrupted ? 130 : error instanceof UsageError ? USAGE_ERROR : 1;
+  }
+} finally {
+  for (const [stream, ending] of outputStreams) {
+    if (!ending.endsWith('\n\n')) stream.write(ending.endsWith('\n') ? '\n' : '\n\n');
   }
 }

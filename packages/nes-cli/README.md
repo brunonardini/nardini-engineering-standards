@@ -102,7 +102,9 @@ file contents or diffs; the JSON plan retains every change and instruction.
 Colors are enabled only on supported terminals and are disabled when `NO_COLOR`
 is present. Redirected output remains plain, even with `FORCE_COLOR`.
 
-After generation, the final line suggests `nes apply` with the saved filename.
+After generation, a **Review and apply** section presents `nes apply` with the
+saved filename on its own line. The command is bold and cyan on supported
+terminals, with no prompt prefix, so the complete line can be copied directly.
 
 ## Applying and installing TypeScript changes
 
@@ -183,6 +185,10 @@ stderr.
 ## Output
 
 Text output is styled only when the stream is a terminal with color support.
+Every populated stdout or stderr stream starts and ends with a blank line,
+including help, version, JSON, previews and errors. Explicit output documents
+keep their original formatting, and commands that write only a document leave
+stdout empty. JSON output remains valid JSON with surrounding whitespace.
 Redirected output stays plain, even with `FORCE_COLOR`; `NO_COLOR` disables
 styling. In text output, failed SHOULD requirements are labeled `WARN` because
 they do not block mandatory compliance.

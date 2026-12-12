@@ -85,7 +85,7 @@ nes doctor ts --category compiler --registry "$NES_REGISTRY"
 # Write the canonical JSON Diagnostic Report to a file
 nes doctor ts --format json --output nes-report.json --registry "$NES_REGISTRY"
 
-# Interactively choose adoption changes; writes nes-typescript-plan.json only
+# Choose adoption changes and a temporary plan directory (suggested: .nes/)
 nes plan ts --registry "$NES_REGISTRY"
 
 # Discover choices, then generate a plan without interaction
@@ -93,8 +93,8 @@ nes plan ts --list --registry "$NES_REGISTRY"
 nes plan ts --include TS-CMP-001 --include libraries --registry "$NES_REGISTRY"
 
 # Preview a saved plan, then explicitly apply it
-nes apply nes-typescript-plan.json --dry-run --registry "$NES_REGISTRY"
-nes apply nes-typescript-plan.json --yes --registry "$NES_REGISTRY"
+nes apply .nes/nes-typescript-plan.json --dry-run --registry "$NES_REGISTRY"
+nes apply .nes/nes-typescript-plan.json --yes --registry "$NES_REGISTRY"
 
 # Install one TypeScript artifact through the same preview and approval flow
 nes install skill nes-doctor-typescript --host codex --registry "$NES_REGISTRY"
@@ -125,6 +125,13 @@ compliance and pending reviews, exits successfully and writes no plan. Selecting
 no actions also writes no default document; an explicit `--output` can request an
 empty selection document when actions are available. Missing automatic edits do
 not establish compliance with unresolved requirements.
+Interactive planning asks for a temporary directory and suggests `.nes/`.
+Unattended runs use `.nes/` or an explicit `--directory`; `--output` specifies
+the exact file instead. When the project's `.nes/` is not ignored, `plan` offers
+to add `/.nes/` to `.gitignore`. This separate edit requires confirmation or
+`--add-to-gitignore`. Commit that ignore change before applying without `--force`;
+staged changes still count as a dirty tree. A directory outside the project
+avoids placing the plan in the working tree. Neither command stages files.
 After generation, `plan` suggests `nes apply` with the saved filename. `apply`
 validates the plan and current file hashes, lists files with create/modify/delete
 markers, and asks for confirmation. Use `--diff` to include the complete diff.
@@ -147,9 +154,11 @@ and lockfile updates remain manual instructions. No project code is executed.
 
 - **No traces in your project.** NES creates no configuration, lock, cache or
   report file in the project. Reports are written only to the path you pass with
-  `--output`. Selecting actions with `plan` writes `nes-<domain>-plan.json`, or
+  `--output`. Selecting actions with `plan` writes `.nes/nes-<domain>-plan.json`, or
   the chosen `--output`, containing proposed changes only. No document is written
   when no actions are available.
+  The only additional planning write is the explicitly approved `/.nes/` rule
+  in `.gitignore`. Plans and their temporary directories are retained for review.
   Explicit `apply` and `install` write only their reviewed targets, without NES
   marks in ordinary configuration, and restore prior contents on write failure.
 - **Read-only assessments.** `doctor` (including `--check`) never modifies the project.

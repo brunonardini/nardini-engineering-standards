@@ -28,3 +28,6 @@ export { UsageError, RegistryError } from './engine/errors.js';
 
 export { applyPlan, readAdoptionPlan, createInstallPlan } from './engine/apply.js';
 export type { ApplyOptions, ApplyPreview } from './engine/apply.js';
+
+export { inspectPlanDocument, writePlanDocument } from './engine/plan-document.js';
+export type { PlanDocumentOptions } from './engine/plan-document.js';

@@ -32,8 +32,10 @@ before they are available on npm):
   - `nes doctor <domain> --check`: the same diagnosis with enforcement exit codes
     for CI, replacing the former top-level `validate` command.
   - `nes plan typescript`: interactive adoption planning using the doctor engine;
-    explicit selections support unattended use. Writes `nes-typescript-plan.json`
-    or the chosen output, without applying changes. Choices cover configuration,
+    explicit selections support unattended use. Asks for a temporary directory,
+    suggesting `.nes/`, or accepts `--directory` / an exact `--output`. Offers an
+    explicitly approved `/.nes/` rule in `.gitignore`; never stages files or
+    applies proposals. Choices cover configuration,
     missing development dependencies, skills and rules for Codex and Claude Code.
     Only choices producing applicable file changes are listed. With no actions,
     it reports assessed compliance and outstanding reviews without writing a plan.

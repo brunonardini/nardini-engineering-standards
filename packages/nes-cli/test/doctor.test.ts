@@ -268,12 +268,64 @@ describe('nes plan', () => {
     const plan = JSON.parse(before) as AdoptionPlan;
     expect(plan.project.changes).toEqual([]);
     expect(plan.artifacts).toEqual([]);
-    expect(nes(root, ...args).status).toBe(1);
+    expect(nes(root, ...args, '--output', 'nes-typescript-plan.json').status).toBe(1);
     expect(readFileSync(path, 'utf8')).toBe(before);
   });
+  it('defaults unattended plans to .nes and requires explicit approval for ignore edits', () => {
+    const before = '{"compilerOptions":{"strict":false}}\n';
+    const root = project({ 'tsconfig.json': before });
+    const result = nes(root, 'plan', 'ts', '--registry', registry, '--include', 'TS-CMP-001');
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('nes apply ".nes/nes-typescript-plan.json"');
+    expect(result.stdout).toContain('The plan directory is not ignored.');
+    expect(readdirSync(root).sort()).toEqual(['.nes', 'tsconfig.json']);
+    expect(readFileSync(join(root, 'tsconfig.json'), 'utf8')).toBe(before);
+    expect(validateAdoptionPlan(JSON.parse(readFileSync(join(root, '.nes/nes-typescript-plan.json'), 'utf8'))).valid).toBe(true);
+  });
+  it('adds the requested ignore rule, warns about the resulting Git change and leaves proposals unapplied', () => {
+    const root = project({ 'tsconfig.json': '{"compilerOptions":{"strict":false}}\n', '.gitignore': '# Keep\r\nnode_modules/\r\n' });
+    const result = nes(root, 'plan', 'ts', '--registry', registry, '--include', 'TS-CMP-001', '--add-to-gitignore');
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Commit that change before applying without --force.');
+    expect(readFileSync(join(root, '.gitignore'), 'utf8')).toBe('# Keep\r\nnode_modules/\r\n/.nes/\r\n');
+    expect(readFileSync(join(root, 'tsconfig.json'), 'utf8')).toContain('false');
+    expect(nes(root, 'plan', 'ts', '--registry', registry, '--include', 'TS-CMP-001', '--output', '.nes/another.json', '--add-to-gitignore').status).toBe(0);
+    expect(readFileSync(join(root, '.gitignore'), 'utf8').match(/\/\.nes\//g)).toHaveLength(1);
+  });
+  it('keeps an already ignored default plan out of Git so apply can preview without force', () => {
+    const root = project({ '.gitignore': '/.nes/\n', 'tsconfig.json': '{"compilerOptions":{"strict":false}}\n' });
+    const git = (...args: string[]) => spawnSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=' + join(root, '.git/no-hooks'), '-c', 'user.name=NES fixture', '-c', 'user.email=fixture@example.invalid', ...args], { cwd: root, encoding: 'utf8' });
+    expect(git('init', '-q').status).toBe(0);
+    expect(git('add', '.gitignore', 'tsconfig.json').status).toBe(0);
+    expect(git('commit', '-qm', 'Fixture baseline').status).toBe(0);
+    const planned = nes(root, 'plan', 'ts', '--registry', registry, '--include', 'TS-CMP-001');
+    expect(planned.status, planned.stderr).toBe(0);
+    expect(planned.stdout).not.toContain('not ignored');
+    expect(git('status', '--porcelain').stdout).toBe('');
+    const applied = nes(root, 'apply', '.nes/nes-typescript-plan.json', '--registry', registry, '--dry-run');
+    expect(applied.status, applied.stderr).toBe(0);
+    expect(applied.stdout).toContain('~ MODIFY  tsconfig.json');
+    expect(git('diff', '--cached', '--quiet').status).toBe(0);
+  });
+  it('accepts another directory and retains exact --output paths without touching gitignore', () => {
+    const root = project({});
+    const outside = project({});
+    const directory = join(outside, 'plans');
+    const result = nes(root, 'plan', 'ts', '--registry', registry, '--include', 'TS-CMP-001', '--directory', directory);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('nes apply ' + JSON.stringify(join(directory, 'nes-typescript-plan.json')));
+    expect(readdirSync(root)).toEqual([]);
+    const exact = join(outside, 'nested/exact.json');
+    expect(nes(root, 'plan', 'ts', '--registry', registry, '--include', 'TS-CMP-001', '--output', exact).status).toBe(0);
+    expect(validateAdoptionPlan(JSON.parse(readFileSync(exact, 'utf8'))).valid).toBe(true);
+    expect(nes(root, 'plan', 'ts', '--registry', registry, '--include', 'TS-CMP-001', '--directory', directory, '--output', exact).status).toBe(64);
+    expect(nes(root, 'plan', 'ts', '--registry', registry, '--list', '--add-to-gitignore').status).toBe(64);
+    expect(nes(root, 'plan', 'ts', '--registry', registry, '--include', 'TS-CMP-001', '--output', join(outside, 'invalid.json'), '--add-to-gitignore').status).toBe(64);
+    expect(readdirSync(root)).toEqual([]);
+  });
   it('refuses occupied output paths after discovery and before action selection', () => {
-    const root = project({ 'nes-typescript-plan.json': 'Keep the existing plan.\n', 'custom.json': 'Keep the custom file.\n' });
-    for (const [name, flags] of [['nes-typescript-plan.json', []], ['custom.json', ['--output', 'custom.json']]] as const) {
+    const root = project({ '.nes/nes-typescript-plan.json': 'Keep the existing plan.\n', 'custom.json': 'Keep the custom file.\n' });
+    for (const [name, flags] of [['.nes/nes-typescript-plan.json', []], ['custom.json', ['--output', 'custom.json']]] as const) {
       const result = nes(root, 'plan', 'ts', '--registry', registry, ...flags);
       expect(result.status).toBe(1);
       expect(result.stderr).toContain('Plan output already exists: ' + join(root, name));
@@ -282,7 +334,7 @@ describe('nes plan', () => {
       expect(result.stderr).not.toContain('Without a terminal');
       expect(result.stdout).toBe('');
     }
-    expect(readFileSync(join(root, 'nes-typescript-plan.json'), 'utf8')).toBe('Keep the existing plan.\n');
+    expect(readFileSync(join(root, '.nes/nes-typescript-plan.json'), 'utf8')).toBe('Keep the existing plan.\n');
     expect(readFileSync(join(root, 'custom.json'), 'utf8')).toBe('Keep the custom file.\n');
     expect(nes(root, 'plan', 'ts', '--registry', registry, '--list').status).toBe(0);
   });

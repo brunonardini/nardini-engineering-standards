@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-import { lstat, open, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { resolve } from 'node:path';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import {
-  applyPlan, readAdoptionPlan, createInstallPlan, createPlan, engineVersion, findRequirements, loadRegistry, parseContractJson, preparePlan, resolveDomain, runDoctor, scanProject, UsageError, validateReport
+  applyPlan, readAdoptionPlan, createInstallPlan, createPlan, engineVersion, findRequirements, inspectPlanDocument, loadRegistry, parseContractJson, preparePlan, resolveDomain, runDoctor, scanProject, UsageError, validateReport, writePlanDocument
 } from '@nardini/nes-core';
 import type { ApplyPreview, DiagnosticReport, GatePack } from '@nardini/nes-core';
 import { typescriptGates } from '@nardini/nes-gates/typescript';
 import { Command, CommanderError, Option } from 'commander';
 import pc from 'picocolors';
-import { checkbox, confirm, select } from '@inquirer/prompts';
+import { checkbox, confirm, input, select } from '@inquirer/prompts';
 import { renderApplication, renderApplicationResult, renderApplyCommand, renderPlan, renderPlanningStatus, renderRequirement, renderText } from './render.js';
 
 // Frame each populated CLI stream once, leaving explicitly written documents untouched.
@@ -61,18 +61,6 @@ const registryOption = () => new Option('--registry <path>', 'Registry directory
 const formatOption = () => new Option('--format <format>', 'output format').choices(['text', 'json']).default('text');
 const collect = (value: string, previous: string[] = []): string[] => [...previous, value];
 
-/**
- * Refuse an occupied output path before interactive action selection or writing.
- * @throws Error when the destination exists or its metadata cannot be read.
- */
-async function assertPlanOutputAvailable(destination: string): Promise<void> {
-  const existing = await lstat(destination).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') return undefined;
-    throw error;
-  });
-  if (existing) throw new Error('Plan output already exists: ' + destination + '. Choose another destination with --output <path>.');
-}
-
 interface AssessOptions { registry: string; category?: string[]; format: 'text' | 'json'; output?: string; check?: boolean }
 
 /** Diagnose the current directory; the only file ever written is the explicit --output path. */
@@ -114,24 +102,38 @@ program.command('plan')
   .option('--all', 'select all available choices explicitly')
   .option('--list', 'list available choices without writing a plan')
   .addOption(new Option('--scope <scope>', 'agent artifact installation scope').choices(['user', 'project']))
-  .option('--output <path>', 'plan destination; defaults to nes-<canonical-domain>-plan.json; never overwrites')
+  .option('--directory <path>', 'plan directory; defaults to .nes/ without a terminal')
+  .option('--output <path>', 'exact plan file path; skips the directory question; never overwrites')
+  .option('--add-to-gitignore', 'explicitly approve adding /.nes/ to the project .gitignore when needed')
   .allowExcessArguments(false)
-  .action(async (domainName: string, options: { registry: string; category?: string[]; include?: string[]; all?: boolean; list?: boolean; scope?: 'user' | 'project'; output?: string }) => {
+  .action(async (domainName: string, options: { registry: string; category?: string[]; include?: string[]; all?: boolean; list?: boolean; scope?: 'user' | 'project'; output?: string; directory?: string; addToGitignore?: boolean }) => {
     if (options.all && options.include) throw new UsageError('--all and --include cannot be combined.');
     if (options.include?.includes('none') && options.include.length !== 1) throw new UsageError('--include none cannot be combined with other choices.');
+    if (options.output && options.directory) throw new UsageError('--output and --directory cannot be combined.');
+    if (options.list && options.addToGitignore) throw new UsageError('--list cannot be combined with --add-to-gitignore.');
     const registry = await loadRegistry(resolve(options.registry));
     const domain = resolveDomain(registry, domainName);
-    const destination = resolve(options.output ?? 'nes-' + domain.id + '-plan.json');
     const project = await scanProject(process.cwd());
     const context = { registry, domain, project, gates: GATES[domain.id] ?? NO_GATES, engineVersion, ...(options.category ? { categories: options.category } : {}) };
     const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+    let destination: string | undefined;
+    const chooseDestination = async (): Promise<string> => {
+      if (!destination) {
+        if (interactive && !options.output && !options.directory) beginOutput();
+        const directory = options.directory ?? (interactive && !options.output ? await input({ message: 'Directory for the temporary plan', default: '.nes/' }) : '.nes/');
+        if (!directory.trim()) throw new UsageError('The plan directory must not be empty.');
+        destination = resolve(options.output ?? resolve(directory, 'nes-' + domain.id + '-plan.json'));
+      }
+      await inspectPlanDocument(project.root, destination);
+      return destination;
+    };
     let scope = options.scope ?? 'user';
     let prepared = await preparePlan({ ...context, home: homedir(), hostScope: scope });
     if (interactive && !options.list && !options.scope && !options.include && !options.all) {
       const projectPrepared = await preparePlan({ ...context, home: homedir(), hostScope: 'project' });
       const hasArtifactAction = [...prepared.choices, ...projectPrepared.choices].some(choice => choice.id.startsWith('skill:') || choice.id.startsWith('rule:'));
       if (hasArtifactAction) {
-        await assertPlanOutputAvailable(destination);
+        await chooseDestination();
         beginOutput();
         scope = await select({ message: 'Agent artifact scope for available actions', choices: [{ name: 'User (recommended)', value: 'user' as const }, { name: 'Project', value: 'project' as const }] });
         if (scope === 'project') prepared = projectPrepared;
@@ -144,7 +146,7 @@ program.command('plan')
       writeOutput(renderPlanningStatus(prepared.report, outputColors));
       writeOutput('No actionable items available. No plan was written.\n'); return;
     }
-    await assertPlanOutputAvailable(destination);
+    await chooseDestination();
     if (!interactive && !options.all && !options.include) throw new UsageError('Without a terminal, select --include <choice> or --all. Use --list to discover choices.');
     writeOutput(renderPlanningStatus(prepared.report, outputColors));
     if (interactive && !options.all && !options.include) beginOutput();
@@ -155,12 +157,19 @@ program.command('plan')
     if (!plan.project.changes.length && !plan.artifacts.some(artifact => artifact.plan.changes.length) && !options.output) {
       writeOutput('No changes selected. No plan was written.\n'); return;
     }
-    if ([...plan.project.changes, ...plan.artifacts.filter(a => a.scope === 'project').flatMap(a => a.plan.changes)].some(change => resolve(project.root, change.path) === destination)) throw new UsageError('Plan output cannot be a planned destination.');
-    // The early check is advisory; exclusive creation still protects against a concurrent writer.
-    const file = await open(destination, 'wx', 0o600);
-    try { await file.writeFile(JSON.stringify(plan, null, 2) + '\n'); } finally { await file.close(); }
-    writeOutput(renderPlan(plan, destination, { project: project.root, user: homedir() }, outputColors));
-    const command = 'nes apply ' + JSON.stringify(options.output ?? 'nes-' + domain.id + '-plan.json') + ' --registry ' + JSON.stringify(options.registry);
+    const outputPath = await chooseDestination();
+    const inspected = await inspectPlanDocument(project.root, outputPath);
+    let addToGitignore = options.addToGitignore ?? false;
+    if (inspected.usesNesDirectory && !inspected.ignored && interactive && !options.addToGitignore) {
+      addToGitignore = await confirm({ message: 'The project .nes/ directory is not ignored. Add /.nes/ to .gitignore?', default: false });
+    }
+    const saved = await writePlanDocument(plan, { project: project.root, home: homedir(), destination: outputPath, addToGitignore });
+    writeOutput(renderPlan(plan, saved.destination, { project: project.root, user: homedir() }, outputColors));
+    if (saved.gitignoreUpdated) writeOutput(outputColors.yellow('Updated .gitignore. Commit that change before applying without --force.') + '\n\n');
+    else if (inspected.usesNesDirectory && !saved.ignored) writeOutput(outputColors.yellow('The plan directory is not ignored. Use --add-to-gitignore or choose a directory outside the project; apply may require --force.') + '\n\n');
+    const relativePath = relative(project.root, saved.destination);
+    const commandPath = options.output ?? (isAbsolute(relativePath) || relativePath.startsWith('..' + sep) ? saved.destination : relativePath);
+    const command = 'nes apply ' + JSON.stringify(commandPath) + ' --registry ' + JSON.stringify(options.registry);
     writeOutput(renderApplyCommand(plan, command, outputColors));
   });
 

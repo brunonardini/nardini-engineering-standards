@@ -29,7 +29,7 @@ Commands accept a canonical domain ID or its alias, for example `typescript` or
 | --- | --- |
 | `nes doctor <domain>` | Diagnose the current directory. Exits 0 when the diagnosis completes, even with violations. |
 | `nes doctor <domain> --check` | Same diagnosis, enforcing mandatory (MUST) requirements. Exits 2 when non-compliant and 3 when compliance is undetermined. |
-| `nes plan <domain>` | Interactively choose TypeScript adoption changes and write `nes-<canonical-domain>-plan.json`. No changes are applied. |
+| `nes plan <domain>` | Choose actionable TypeScript changes and a temporary directory (suggested `.nes/`), then save the plan there. Proposals are never applied. |
 | `nes apply <plan>` | Validate and preview a TypeScript Adoption Plan, then apply after confirmation. |
 | `nes install <type> <artifact-id>` | Plan and apply one TypeScript skill, rule or development library. |
 | `nes requirements list <domain>` | List the requirements of a domain. |
@@ -58,6 +58,7 @@ scripts. Use `nes report validate` to validate Diagnostic Reports.
 nes plan ts --registry "$NES_REGISTRY"
 nes plan ts --list --registry "$NES_REGISTRY"
 nes plan ts --include TS-CMP-001 --include libraries --registry "$NES_REGISTRY"
+nes plan ts --include TS-CMP-001 --directory .nes --add-to-gitignore --registry "$NES_REGISTRY"
 nes plan ts --include skill:codex --scope user --output /tmp/ts-plan.json --registry "$NES_REGISTRY"
 ```
 
@@ -91,7 +92,15 @@ are preserved and omitted from available choices.
 
 The plan embeds the original diagnosis, selections, project changes and separate
 artifact targets. The filename uses the canonical domain, even with `ts`.
-`--output` overrides it. Existing files and symbolic links are never overwritten.
+Before saving, interactive runs ask for a temporary directory and suggest `.nes/`
+(including the leading dot). Without a terminal, `.nes/` is used by default.
+`--directory <path>` supplies the directory explicitly, including a directory
+outside the project. The default filename is `nes-<canonical-domain>-plan.json`
+inside that directory. `--output <path>` instead selects the exact file and skips
+the directory question; it cannot be combined with `--directory`.
+Missing parent directories are created with owner-only permissions where supported;
+the plan remains owner-readable and writable. Existing files and symbolic links
+are never overwritten, and directory ancestors must not traverse links.
 An occupied output path is reported after action discovery and before interactive
 action selection. Use `--output` to choose another destination. `--list` does not write
 a plan and does not require an available output path.
@@ -99,7 +108,24 @@ When actions exist but none are selected, the default plan document is omitted;
 explicit `--output` can still request an empty selection document. No available
 actions always means no document, including when an existing plan occupies the
 default path.
-The only write is the plan document; no configuration, library or skill is installed.
+When the project `.nes/` directory is used, `plan` checks the project's
+`.gitignore` rules, including patterns and negations. If `.nes/` is not ignored,
+interactive runs offer to append `/.nes/`, defaulting to decline. Use
+`--add-to-gitignore` to explicitly approve this edit without a question. Without
+a terminal and without that flag, `.gitignore` is preserved and a warning is
+shown. Existing effective rules are not duplicated. Comments, existing bytes and
+newline style are preserved; unsafe ignore files are rejected. This option only
+applies to the project-root `.nes/`, including its subdirectories, and cannot be
+combined with `--list`. No actions or no default document means no ignore edit.
+
+The plan document, required directories and the separately approved ignore rule
+are the only writes; no proposed configuration, library or skill is installed.
+If saving fails, the prior ignore file is restored and new documents and empty
+directories are removed. No files are staged or committed. Editing `.gitignore`
+itself dirties the working tree: commit that edit before applying without
+`--force`. Once the rule is committed, a new ignored plan does not dirty the tree.
+Other staged or unstaged changes still block clean-tree application. `.nes/` is
+scratch storage retained for review; plans are not automatically deleted.
 
 Supported edits preserve JSONC comments and unrelated properties. Existing
 dependency versions are preserved; missing versions come from Registry tooling
@@ -130,9 +156,9 @@ to apply.** and omits the apply command. Review notes remain visible.
 ## Applying and installing TypeScript changes
 
 ```bash
-nes apply nes-typescript-plan.json --dry-run --registry "$NES_REGISTRY"
-nes apply nes-typescript-plan.json --dry-run --diff --registry "$NES_REGISTRY"
-nes apply nes-typescript-plan.json --yes --registry "$NES_REGISTRY"
+nes apply .nes/nes-typescript-plan.json --dry-run --registry "$NES_REGISTRY"
+nes apply .nes/nes-typescript-plan.json --dry-run --diff --registry "$NES_REGISTRY"
+nes apply .nes/nes-typescript-plan.json --yes --registry "$NES_REGISTRY"
 nes install skill nes-doctor-typescript --host codex --scope user --registry "$NES_REGISTRY"
 nes install rule typescript --host claude-code --scope project --registry "$NES_REGISTRY"
 nes install library typescript --registry "$NES_REGISTRY"
@@ -159,7 +185,8 @@ their own lines in cyan. Dry runs, declined confirmations and failed application
 do not print post-application instructions.
 They require a clean Git project, including untracked files, unless `--force`
 explicitly accepts dirty or non-Git state. A generated plan inside the project is
-untracked until committed or ignored; generate outside the project if preferred.
+untracked unless its directory is ignored; generate outside the project if preferred.
+`apply` never edits `.gitignore` or stages files to satisfy its Git preconditions.
 Force never bypasses validation, containment or stale file hashes. Reapplying a
 nonempty plan fails its original preconditions; regenerate the plan for the new
 state. A fresh installation of identical artifacts produces no file changes.
@@ -192,7 +219,9 @@ yourself to install dependencies and update lockfiles.
 - **No project code.** Checks read files as data. NES never runs the project's
   package manager, scripts or other code.
 - **No traces.** No configuration, lock or cache file is created in the project.
-  `plan` writes only its requested plan document. There is no telemetry.
+  `plan` writes its requested document and missing directories, plus `/.nes/` in
+  `.gitignore` only with separate confirmation or `--add-to-gitignore`. There is
+  no telemetry.
   Explicit `apply` and `install` write only reviewed targets, with no NES marks
   in ordinary project configuration.
 - **Honest results.** A check that cannot read what it needs reports an

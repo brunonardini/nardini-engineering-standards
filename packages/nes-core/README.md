@@ -79,7 +79,18 @@ reads no files, and no schema is ever fetched from the network.
   is preserved with limitations. Dependency versions come from verified Registry
   metadata, existing versions are preserved, and TSDoc source fixes require review.
 
-The CLI writes the requested plan document. The TypeScript parser is a pinned runtime
+`inspectPlanDocument(project, destination)` checks occupied paths, safe parent
+directories and the effective project `.gitignore` rules for `.nes/`, without
+writing. `writePlanDocument(plan, options)` validates and exclusively creates the
+document, with private file and new-directory permissions. Explicit
+`addToGitignore` approval can append `/.nes/`; existing ignore bytes and newline
+style are preserved. Symbolic links, hard-linked ignore files, Git metadata and
+collisions with proposed destinations are rejected. Failed writes restore the
+ignore file and remove the new document and empty directories, reporting any
+restoration failure. Plans are limited to 64 MiB of serialized JSON. Callers must
+prevent concurrent edits. No project changes are applied or staged.
+
+The TypeScript parser is a pinned runtime
 dependency for bounded JSONC edits, not a loader for project code.
 
 ### Plan application and individual installation

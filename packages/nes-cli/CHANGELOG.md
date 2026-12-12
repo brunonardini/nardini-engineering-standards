@@ -1,5 +1,27 @@
 # @nardini/nes-cli
 
+## 0.5.0
+
+### Minor Changes
+
+- 2ae1d70: Discover adoption choices from validated read-only proposals so the CLI offers only actions that change project or scoped artifact files. Omit satisfied, unsupported and conflicting operations; report assessed automatic compliance separately from outstanding reviews. Exit without writing a plan when no actions remain, and save empty selections only with explicit output.
+- 2ae1d70: Provide detached structured application previews while preserving existing text callbacks. Show compact scoped file lists with operation markers and unique review notes in apply and install, expose complete diffs through --diff, and report completed operation counts followed by manual instructions after success.
+- 2ae1d70: Ask for a temporary plan directory with .nes/ suggested, default unattended plans to that directory, and support --directory or an exact --output. Check the project .gitignore when .nes/ is used and offer a separately approved /.nes/ rule, with --add-to-gitignore for unattended approval. Save documents and new directories with private permissions, reject unsafe destinations, restore prior ignore content on failure, and leave Git staging and application checks unchanged.
+- 2ae1d70: Apply reviewed TypeScript Adoption Plans with validated destinations, hash preconditions, exact previews, explicit approval, dry runs and rollback on write failure. Install individual TypeScript skills, rules and development libraries through the same planning and application flow. Suggest the saved plan's apply command after generation and document the supported behavior and limitations.
+
+### Patch Changes
+
+- 2ae1d70: Document cyan as the consistent color for runnable command suggestions in CLI output, allowing bright cyan for stronger contrast and preserving standalone copyable commands and the terminal color policy.
+- 2ae1d70: Separate command output from surrounding terminal content with leading and trailing blank lines. Highlight the saved plan's apply command on a standalone, copyable line and remove the obsolete message that plan application is unavailable.
+- 2ae1d70: Split actionable adoption integration coverage into independent per-choice tests so CLI subprocess startup does not accumulate against a single test timeout in CI. Preserve full plan and dry-run coverage without raising the default timeout.
+- 2ae1d70: Make the plan's next step explicit, explain diff preview and confirmation, and omit the apply suggestion when no project or agent artifact files would change.
+- Updated dependencies [2ae1d70]
+- Updated dependencies [2ae1d70]
+- Updated dependencies [2ae1d70]
+- Updated dependencies [2ae1d70]
+  - @nardini/nes-core@0.5.0
+  - @nardini/nes-gates@0.1.3
+
 ## 0.4.0
 
 ### Minor Changes

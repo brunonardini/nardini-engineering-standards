@@ -1,5 +1,14 @@
 # @nardini/nes-core
 
+## 0.4.0
+
+### Minor Changes
+
+- dad3486: Replace the top-level `nes validate <domain>` command with `nes doctor <domain> --check`.
+  Add interactive TypeScript adoption planning, explicit unattended selections, scoped
+  agent artifacts and a validated Adoption Plan contract. Plans propose changes only;
+  application and individual artifact installation remain separate future commands.
+
 ## 0.3.1
 
 ### Patch Changes

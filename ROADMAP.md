@@ -57,7 +57,8 @@ before they are available on npm):
   process ([RELEASING.md](RELEASING.md)).
 - **Apply reviewed plans.** `nes apply <plan>` applies exactly the project changes
   and scoped artifacts selected with `plan`. Validate every target and hash,
-  preview the diff, confirm (or use `--yes`), support `--dry-run`, refuse dirty or
+  list affected files and operations, offer the full diff with `--diff`, confirm
+  (or use `--yes`), support `--dry-run`, refuse dirty or
   non-Git projects unless `--force` is explicit, and roll back on write failure.
   Never execute plan instructions, package managers or project code. Configuration
   edits remain minimal, idempotent and free of NES marks; selected agent artifacts

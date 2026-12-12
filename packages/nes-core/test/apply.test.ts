@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { afterEach, expect, it, vi } from 'vitest';
 import { applyPlan, parseContractYaml } from '../src/index.js';
-import type { AdoptionPlan, EngineeringRequirement } from '../src/index.js';
+import type { AdoptionPlan, ApplyPreview, EngineeringRequirement } from '../src/index.js';
 import { plannedChange } from '../src/engine/plan.js';
 
 vi.mock('node:fs/promises', async importOriginal => {
@@ -21,7 +21,7 @@ async function setup() {
   const plan = JSON.parse(readFileSync(new URL('fixtures/adoption-plan.json', import.meta.url), 'utf8')) as AdoptionPlan;
   const requirement = parseContractYaml(readFileSync(new URL('fixtures/syntax.yaml', import.meta.url), 'utf8')).value as EngineeringRequirement;
   const domain = { id: 'typescript', aliases: ['ts'], title: 'TypeScript', version: '1.0.0', registryVersion: '1.0.0', requirements: [requirement, parseContractYaml(readFileSync(new URL('fixtures/semantic.yaml', import.meta.url), 'utf8')).value as EngineeringRequirement] };
-  const options = { project: root, home, domain, force: true, approve: vi.fn(async (preview: string) => Boolean(preview)) };
+  const options = { project: root, home, domain, force: true, approve: vi.fn(async (preview: string, details: ApplyPreview) => Boolean(preview && details)) };
   return { root, home, plan, options };
 }
 
@@ -30,9 +30,25 @@ it('previews exact diffs without writes and honors declined approval', async () 
   plan.project.changes = [plannedChange('a.txt', null, 'new\n', ['TS-DOC-001'])!];
   expect(await applyPlan(plan, { ...options, dryRun: true })).toBe('previewed');
   expect(options.approve.mock.calls[0]?.[0]).toContain('+++ b/a.txt');
+  expect(options.approve.mock.calls[0]?.[1].targets).toEqual([{ scope: 'project', root, changes: [expect.objectContaining({ path: 'a.txt', operation: 'create' })] }]);
   expect(await readdir(root)).toEqual([]);
   expect(await applyPlan(plan, { ...options, approve: async () => false })).toBe('declined');
   expect(await readdir(root)).toEqual([]);
+});
+
+it('groups shared destinations and detaches presentation data from approved writes', async () => {
+  const { root, plan, options } = await setup();
+  plan.project.changes = [plannedChange('a.txt', null, 'new\n', ['TS-DOC-001'])!];
+  plan.selections = ['rule:codex'];
+  plan.artifacts = [{ id: 'typescript', type: 'rule', host: 'codex', scope: 'project', plan: { ...plan.project, changes: [plannedChange('AGENTS.md', null, 'rules\n', ['TS-DOC-001'])!] } }];
+  expect(await applyPlan(plan, { ...options, approve: async (text, preview) => {
+    expect(text.match(/Destination:/g)).toHaveLength(1);
+    expect(preview.targets).toHaveLength(1);
+    expect(preview.targets[0]?.changes.map(change => change.path)).toEqual(['a.txt', 'AGENTS.md']);
+    preview.targets[0]!.changes[0]!.path = 'tampered.txt';
+    return true;
+  } })).toBe('applied');
+  expect((await readdir(root)).sort()).toEqual(['AGENTS.md', 'a.txt']);
 });
 
 it('applies project and user artifacts together, preserves mode and never runs instructions', async () => {

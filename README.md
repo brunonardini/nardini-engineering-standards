@@ -126,10 +126,12 @@ no actions also writes no default document; an explicit `--output` can request a
 empty selection document when actions are available. Missing automatic edits do
 not establish compliance with unresolved requirements.
 After generation, `plan` suggests `nes apply` with the saved filename. `apply`
-validates the plan and current file hashes, previews exact diffs and asks for
-confirmation. `install skill|rule|library <artifact-id>` creates an in-memory
+validates the plan and current file hashes, lists files with create/modify/delete
+markers, and asks for confirmation. Use `--diff` to include the complete diff.
+`install skill|rule|library <artifact-id>` creates an in-memory
 plan for one TypeScript artifact and uses the same application flow.
-Both support `--yes`, `--dry-run` and `--force`. A clean Git working tree is
+Both support `--yes`, `--dry-run`, `--diff` and `--force`. Manual instructions
+appear after successful application. A clean Git working tree is
 required unless `--force` explicitly accepts dirty or non-Git state. A generated
 plan inside the project is itself untracked until committed or ignored. Force
 never bypasses validation, file hashes or path containment. Dependency installs

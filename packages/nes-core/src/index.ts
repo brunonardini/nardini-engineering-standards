@@ -27,4 +27,4 @@ export type { Applicability, Check, CheckContext, CheckFinding, CheckOutcome, Co
 export { UsageError, RegistryError } from './engine/errors.js';
 
 export { applyPlan, readAdoptionPlan, createInstallPlan } from './engine/apply.js';
-export type { ApplyOptions } from './engine/apply.js';
+export type { ApplyOptions, ApplyPreview } from './engine/apply.js';

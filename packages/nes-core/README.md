@@ -87,8 +87,13 @@ dependency for bounded JSONC edits, not a loader for project code.
 - `readAdoptionPlan(path)` reads a bounded JSON plan as data.
 - `applyPlan(input, options)` validates a TypeScript Adoption Plan against canonical
   requirements, checks Git state, contained project and home destinations, and all
-  file preconditions. Its `approve(preview)` callback receives resolved roots,
-  exact diffs, limitations and instructions before any write. It returns
+  file preconditions. Its `approve(text, details)` callback receives the legacy
+  text preview plus detached `ApplyPreview` data before any write. The data groups
+  file operations and exact diffs by resolved scope and root, with limitations
+  and manual instructions. Changing this presentation data cannot change the
+  files the engine writes. Existing single-argument callbacks remain supported.
+  Presenters can show a compact file list, expose diffs on request, and display
+  instructions only after successful application. It returns
   `applied`, `previewed` or `declined`. `dryRun` previews only; `force` accepts
   dirty or non-Git projects without weakening validation or hashes.
 - Application rechecks preconditions after approval, preserves modified file modes,

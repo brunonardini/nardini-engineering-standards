@@ -122,7 +122,8 @@ When a generated plan contains file changes, **Next step: review and apply the
 plan** presents `nes apply` with the saved filename on its own line. The command
 is bold and cyan on supported terminals, with no prompt prefix, so the complete
 line can be copied directly. The following sentence explains that execution
-shows the diff and asks for confirmation before making changes. When the plan
+lists files and asks for confirmation, with the full diff available through
+`--diff`. When the plan
 has no project or agent artifact file changes, the output ends with **No changes
 to apply.** and omits the apply command. Review notes remain visible.
 
@@ -130,6 +131,7 @@ to apply.** and omits the apply command. Review notes remain visible.
 
 ```bash
 nes apply nes-typescript-plan.json --dry-run --registry "$NES_REGISTRY"
+nes apply nes-typescript-plan.json --dry-run --diff --registry "$NES_REGISTRY"
 nes apply nes-typescript-plan.json --yes --registry "$NES_REGISTRY"
 nes install skill nes-doctor-typescript --host codex --scope user --registry "$NES_REGISTRY"
 nes install rule typescript --host claude-code --scope project --registry "$NES_REGISTRY"
@@ -138,13 +140,23 @@ nes install library typescript --registry "$NES_REGISTRY"
 
 `apply` accepts the Adoption Plan written by `plan`. It validates every section,
 canonical requirement reference, destination and current file hash before writing.
-The preview includes exact diffs, resolved project or home roots, limitations and
-manual instructions. Review the plan before approving; validation does not
+The default preview lists every file, grouped under its resolved project or home
+root, with operation markers: green `+ CREATE`, cyan `~ MODIFY`, red `- DELETE`.
+Labels remain readable without color. Shared destinations appear once, followed
+by totals and unique relevant review notes. File contents are omitted by default.
+Use `--diff` with either `apply` or `install` to include complete unified diffs;
+combine it with `--dry-run` for a detailed read-only preview.
+Review the plan before approving; validation does not
 authenticate its producer or guarantee compliance.
 
 Both commands ask for confirmation, defaulting to decline. Use `--yes` to approve
 without interaction or `--dry-run` to validate and preview without writing.
 Without a terminal, one of these flags is required. Declining exits 4.
+After successful application, the output reports actual operation counts, such
+as `Applied: 3 files created.`, then any unique manual instructions under
+**Next steps (manual)**. Instructions are never executed; commands appear on
+their own lines in cyan. Dry runs, declined confirmations and failed applications
+do not print post-application instructions.
 They require a clean Git project, including untracked files, unless `--force`
 explicitly accepts dirty or non-Git state. A generated plan inside the project is
 untracked until committed or ignored; generate outside the project if preferred.

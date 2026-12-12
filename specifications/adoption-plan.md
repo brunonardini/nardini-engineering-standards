@@ -90,8 +90,12 @@ Enforce aggregate content limits across the entire Adoption Plan, not just each
 section. Its project and artifact changes together carry at most 32 MiB of final
 UTF-8 content; each change remains bounded by 2 MiB.
 
-Before applying, validate every target, verify all preconditions, show the exact
-diff and obtain approval. A mismatch aborts before any target is written.
+Before applying, validate every target, verify all preconditions, show every
+affected file with its operation and resolved scope root, and obtain approval.
+The complete exact diff MUST be available on explicit request. Group shared
+destinations and repeated review notes; distinguish deletions explicitly. Manual
+instructions are presented after successful application and are never executed.
+A mismatch aborts before any target is written.
 Application MUST follow Change Plan safeguards across all sections as a single
 operation, including restoration of prior contents when a write fails. No
 instruction is executed. A plan document being valid alone does not prove

@@ -4,7 +4,9 @@ import { constants } from 'node:fs';
 import { lstat, mkdir, open, realpath, rmdir, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import type { AdoptionPlan } from '../generated/adoption-plan.js';
-import type { ChangePlan } from '../generated/change-plan.js';
+import type { ChangePlan, Instruction } from '../generated/change-plan.js';
+import type { Limitation } from '../generated/assessment-result.js';
+import type { ChangeDiff } from '../contracts/change-plan.js';
 import { diffChangePlan, validateChangePlan } from '../contracts/change-plan.js';
 import { parseContractJson } from '../contracts/structural.js';
 import { createPlan, readPlanFile, toolingVersions, validateAdoptionPlan } from './plan.js';
@@ -20,11 +22,19 @@ export interface ApplyOptions {
   /** Explicitly accept dirty or non-Git project state; path and hash checks still apply. */
   force?: boolean;
   dryRun?: boolean;
-  /** Receives resolved roots and exact diffs before any write. Return false to decline. */
-  approve: (preview: string) => Promise<boolean>;
+  /** Receives the legacy text preview and detached presentation data before any write. Return false to decline. */
+  approve: (preview: string, details: ApplyPreview) => Promise<boolean>;
 }
 
-interface Target { root: string; plan: ChangePlan; files: Record<string, string | null> }
+/** Validated application preview; instructions are data and must never be executed. */
+export interface ApplyPreview {
+  domain: string;
+  targets: { scope: 'project' | 'user'; root: string; changes: ChangeDiff[] }[];
+  instructions: Instruction[];
+  limitations: Limitation[];
+}
+
+interface Target { scope: 'project' | 'user'; root: string; plan: ChangePlan; files: Record<string, string | null> }
 
 /** Refuse dirty projects without running hooks, project tools or Git fsmonitor commands. */
 async function checkGit(root: string, force?: boolean): Promise<void> {
@@ -66,8 +76,8 @@ export async function applyPlan(input: unknown, options: ApplyOptions): Promise<
   // Detach from mutable caller data before awaiting confirmation.
   const plan: AdoptionPlan = structuredClone(checked.value);
   if (plan.domain !== 'typescript' || options.domain.id !== plan.domain) throw new UsageError('Application supports TypeScript plans only.');
-  const targets: Target[] = [{ root: resolve(options.project), plan: plan.project, files: {} },
-    ...plan.artifacts.map(artifact => ({ root: resolve(artifact.scope === 'user' ? options.home : options.project), plan: artifact.plan, files: {} }))];
+  const targets: Target[] = [{ scope: 'project', root: resolve(options.project), plan: plan.project, files: {} },
+    ...plan.artifacts.map(artifact => ({ scope: artifact.scope, root: resolve(artifact.scope === 'user' ? options.home : options.project), plan: artifact.plan, files: {} }))];
   const physical = new Set<string>();
   for (const target of targets) {
     const root = await realpath(target.root);
@@ -80,12 +90,25 @@ export async function applyPlan(input: unknown, options: ApplyOptions): Promise<
     await inspect(target);
   }
   await checkGit(resolve(options.project), options.force);
-  const preview = targets.map(target => 'Destination: ' + target.root + '\n' + diffChangePlan(target.plan, target.files).map(file => file.diff).join('')).join('\n') +
+  const grouped = new Map<string, ApplyPreview['targets'][number]>();
+  for (const target of targets) {
+    if (!target.plan.changes.length) continue;
+    const key = JSON.stringify([target.scope, target.root]);
+    const group = grouped.get(key) ?? { scope: target.scope, root: target.root, changes: [] };
+    group.changes.push(...diffChangePlan(target.plan, target.files));
+    grouped.set(key, group);
+  }
+  const details: ApplyPreview = {
+    domain: plan.domain, targets: [...grouped.values()],
+    instructions: targets.flatMap(target => target.plan.instructions),
+    limitations: targets.flatMap(target => target.plan.limitations ?? [])
+  };
+  const preview = details.targets.map(target => 'Destination: ' + target.root + '\n' + target.changes.map(file => file.diff).join('')).join('\n') +
     '\nReview notes and instructions (never executed):\n' + targets.flatMap(target => [
       ...target.plan.instructions.map(instruction => instruction.description + (instruction.type === 'command' ? '\n' + instruction.command : '')),
       ...(target.plan.limitations ?? []).map(limitation => limitation.code + ': ' + limitation.message)
     ]).join('\n') + '\n';
-  const approved = await options.approve(preview);
+  const approved = await options.approve(preview, structuredClone(details));
   if (options.dryRun) return 'previewed';
   if (!approved) return 'declined';
   await checkGit(resolve(options.project), options.force);

@@ -5,12 +5,12 @@ import { resolve } from 'node:path';
 import {
   applyPlan, readAdoptionPlan, createInstallPlan, createPlan, engineVersion, findRequirements, loadRegistry, parseContractJson, preparePlan, resolveDomain, runDoctor, scanProject, UsageError, validateReport
 } from '@nardini/nes-core';
-import type { DiagnosticReport, GatePack } from '@nardini/nes-core';
+import type { ApplyPreview, DiagnosticReport, GatePack } from '@nardini/nes-core';
 import { typescriptGates } from '@nardini/nes-gates/typescript';
 import { Command, CommanderError, Option } from 'commander';
 import pc from 'picocolors';
 import { checkbox, confirm, select } from '@inquirer/prompts';
-import { renderApplyCommand, renderPlan, renderPlanningStatus, renderRequirement, renderText } from './render.js';
+import { renderApplication, renderApplicationResult, renderApplyCommand, renderPlan, renderPlanningStatus, renderRequirement, renderText } from './render.js';
 
 // Frame each populated CLI stream once, leaving explicitly written documents untouched.
 const outputStreams = new Map<NodeJS.WriteStream, string>();
@@ -164,21 +164,24 @@ program.command('plan')
     writeOutput(renderApplyCommand(plan, command, outputColors));
   });
 
-interface ApplicationOptions { registry: string; yes?: boolean; dryRun?: boolean; force?: boolean }
+interface ApplicationOptions { registry: string; yes?: boolean; dryRun?: boolean; force?: boolean; diff?: boolean }
 
 async function applySelectedPlan(plan: unknown, domainName: string, options: ApplicationOptions): Promise<void> {
   const domain = resolveDomain(await loadRegistry(resolve(options.registry)), domainName);
+  let presented: ApplyPreview | undefined;
   const result = await applyPlan(plan, {
     project: process.cwd(), home: homedir(), domain,
     ...(options.force ? { force: true } : {}), ...(options.dryRun ? { dryRun: true } : {}),
-    approve: async preview => {
-      writeOutput(preview);
+    approve: async (...[, preview]) => {
+      presented = preview;
+      writeOutput(renderApplication(preview, outputColors, options.diff));
       if (options.dryRun || options.yes) return true;
       if (!process.stdin.isTTY || !process.stdout.isTTY) throw new UsageError('Without a terminal, application requires --yes or --dry-run.');
       return confirm({ message: 'Apply these changes?', default: false });
     }
   });
-  writeOutput((result === 'applied' ? 'Plan applied. Review the instructions above.' : result === 'previewed' ? 'Dry run complete; no changes written.' : 'Application declined; no changes written.') + '\n');
+  if (result === 'applied' && presented) writeOutput(renderApplicationResult(presented, outputColors));
+  else writeOutput((result === 'previewed' ? 'Dry run complete; no changes written.' : 'Application declined; no changes written.') + '\n');
   if (result === 'declined') process.exitCode = 4;
 }
 
@@ -186,6 +189,7 @@ const applicationCommand = (name: string) => program.command(name)
   .addOption(registryOption())
   .option('--yes', 'approve the displayed changes without prompting')
   .option('--dry-run', 'validate and preview without writing')
+  .option('--diff', 'include the full unified diff in the preview')
   .option('--force', 'accept dirty or non-Git project state; never bypasses target or hash checks')
   .allowExcessArguments(false);
 

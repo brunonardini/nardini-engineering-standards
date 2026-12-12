@@ -110,8 +110,11 @@ Applying a plan follows this order:
 3. Resolve every path inside the project root. Refuse absolute paths, traversal
    and paths that resolve through symbolic links.
 4. Verify every precondition. Any mismatch aborts before writing.
-5. Show the derived diff and obtain confirmation, unless the user approved
-   unattended application. A preview-only run stops here.
+5. Show every affected file, its operation and resolved destination, and obtain
+   confirmation unless the user approved unattended application. The complete
+   derived diff MUST be available on explicit request. Deletions MUST be clearly
+   distinguished. Present relevant limitations before approval, without repeated
+   warnings. A preview-only run stops here.
 6. Write every change, creating missing parent directories. If any write fails,
    restore every changed file to its previous content, remove created files and
    directories, and report the failure. Nothing is written outside the project.

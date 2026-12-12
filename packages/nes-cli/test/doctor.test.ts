@@ -388,7 +388,7 @@ describe('nes apply and install', () => {
     const output = join(directory, 'reviewed plan.json');
     const result = nes(root, 'plan', 'ts', '--registry', registry, '--output', output, ...selections.flatMap(id => ['--include', id]));
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain('\nNext step: review and apply the plan\n\nnes apply ' + JSON.stringify(output) + ' --registry ' + JSON.stringify(registry) + '\n\nShows the diff and asks for confirmation before making changes.\n\n');
+    expect(result.stdout).toContain('\nNext step: review and apply the plan\n\nnes apply ' + JSON.stringify(output) + ' --registry ' + JSON.stringify(registry) + '\n\nLists the files and asks for confirmation before making changes. Use --diff to inspect the full diff.\n\n');
     expect(result.stdout).not.toContain('Applying plans is not available yet.');
     return output;
   }
@@ -397,12 +397,22 @@ describe('nes apply and install', () => {
     const output = generate(root, 'TS-CMP-001');
     const preview = nes(root, 'apply', output, '--registry', registry, '--dry-run', '--force');
     expect(preview.status, preview.stderr).toBe(0);
-    expect(preview.stdout).toContain('+++ b/tsconfig.json');
+    expect(preview.stdout).toContain('~ MODIFY  tsconfig.json');
+    expect(preview.stdout).toContain('1 file: 0 to create, 1 to modify, 0 to delete');
+    expect(preview.stdout).not.toContain('+++ b/');
+    expect(preview.stdout).not.toMatch(/"strict"\s*:\s*true/);
+    expect(preview.stdout).not.toContain('Next steps (manual)');
+    const detailed = nes(root, 'apply', output, '--registry', registry, '--dry-run', '--force', '--diff');
+    expect(detailed.status, detailed.stderr).toBe(0);
+    expect(detailed.stdout).toContain('+++ b/tsconfig.json');
+    expect(detailed.stdout).toMatch(/"strict"\s*:\s*true/);
     expect(readFileSync(join(root, 'tsconfig.json'), 'utf8')).toContain('false');
     expect(nes(root, 'apply', output, '--registry', registry, '--force').status).toBe(64);
     expect(nes(root, 'apply', output, '--registry', registry, '--yes').status).toBe(1);
     const applied = nes(root, 'apply', output, '--registry', registry, '--yes', '--force');
     expect(applied.status, applied.stderr).toBe(0);
+    expect(applied.stdout).toContain('Applied: 1 file modified.');
+    expect(applied.stdout.indexOf('Next steps (manual)')).toBeGreaterThan(applied.stdout.indexOf('Applied:'));
     expect(readFileSync(join(root, 'tsconfig.json'), 'utf8')).toContain('true');
     const stale = nes(root, 'apply', output, '--registry', registry, '--yes', '--force');
     expect(stale.status).toBe(1); expect(stale.stderr).toContain('PRECONDITION_MISMATCH');
@@ -411,6 +421,9 @@ describe('nes apply and install', () => {
     const root = project({ 'package.json': '{"name":"fixture"}\n' });
     const result = nes(root, 'install', 'library', 'typescript', '--registry', registry, '--yes', '--force');
     expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('~ MODIFY  package.json');
+    expect(result.stdout).toContain('Applied: 1 file modified.');
+    expect(result.stdout.indexOf('Run your package manager')).toBeGreaterThan(result.stdout.indexOf('Applied:'));
     const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { devDependencies: Record<string, string> };
     expect(Object.keys(manifest.devDependencies)).toEqual(['typescript']);
     const original = readFileSync(join(root, 'package.json'), 'utf8');
@@ -421,7 +434,14 @@ describe('nes apply and install', () => {
   it('installs a selected project skill without applying unrelated configuration', () => {
     const root = project({});
     const args = ['install', 'skill', 'nes-doctor-typescript', '--registry', registry, '--host', 'codex', '--scope', 'project', '--force'];
-    expect(nes(root, ...args, '--dry-run').status).toBe(0);
+    const preview = nes(root, ...args, '--dry-run');
+    expect(preview.status, preview.stderr).toBe(0);
+    expect(preview.stdout).toContain('+ CREATE  .agents/skills/nes-doctor-typescript/SKILL.md');
+    expect(preview.stdout).not.toContain('name: nes-doctor-typescript');
+    expect(preview.stdout).not.toContain('@@ ');
+    const detailed = nes(root, ...args, '--dry-run', '--diff');
+    expect(detailed.status, detailed.stderr).toBe(0);
+    expect(detailed.stdout).toContain('name: nes-doctor-typescript');
     expect(readdirSync(root)).toEqual([]);
     const first = nes(root, ...args, '--yes');
     expect(first.status, first.stderr).toBe(0);

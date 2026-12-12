@@ -122,6 +122,11 @@ promises:
   `--dry-run`, refuse a dirty working tree or a project without Git unless
   `--force` is given, and exit 4 when the user declines. They never wait for input
   without a terminal.
+- Application previews list every affected file with its operation, grouped by
+  resolved project or user destination. Use green `+ CREATE`, cyan `~ MODIFY`
+  and red `- DELETE` markers; labels remain understandable without color.
+  Show unique relevant limitations before confirmation, expose the complete diff
+  through `--diff`, and present manual instructions after successful application.
 - NES never runs the project's package manager or other project code. Plans
   describe manifest edits and leave dependency installation to the user.
 - Registry content is fetched as the `@nardini/nes-registry` npm tarball over

@@ -73,7 +73,7 @@ describe('plan presentation', () => {
     const command = 'nes apply "reviewed plan.json" --registry "local registry"';
     const callToAction = renderApplyCommand(plan, command, pc.createColors(true));
     expect(callToAction).toContain(pc.createColors(true).bold(pc.createColors(true).cyan(command)));
-    expect(stripVTControlCharacters(callToAction)).toBe('Next step: review and apply the plan\n\n' + command + '\n\nShows the diff and asks for confirmation before making changes.\n\n');
+    expect(stripVTControlCharacters(callToAction)).toBe('Next step: review and apply the plan\n\n' + command + '\n\nLists the files and asks for confirmation before making changes. Use --diff to inspect the full diff.\n\n');
     expect(renderApplyCommand(plan, command, pc.createColors(false))).toBe(stripVTControlCharacters(callToAction));
   });
   it('bounds long file lists and highlights planned deletions', () => {

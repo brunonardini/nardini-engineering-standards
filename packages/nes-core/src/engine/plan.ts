@@ -28,19 +28,32 @@ export interface PlanningContext extends DoctorOptions {
 
 export interface PlanOptions extends PlanningContext {
   selections: readonly string[];
+  /** Restrict library installation to explicit tooling package names. */
+  libraryNames?: readonly string[];
   hostScope?: 'user' | 'project';
   /** Explicit home directory for user-scope artifact preconditions; never recorded in the plan. */
   home: string;
 }
 
 /**
- * Discover choices using the same diagnosis as doctor, including non-applicable projects being adopted.
+ * Discover only choices whose individual proposals contain validated file changes.
+ * Artifact discovery requires an explicit home and uses hostScope (default user).
+ * Diagnosis and prospective destination reads remain read-only; no instruction runs.
  * @throws UsageError for unsupported domains or categories; diagnosis failures propagate.
  */
-export async function preparePlan(context: PlanningContext): Promise<{ report: DiagnosticReport; choices: PlanChoice[] }> {
+export async function preparePlan(context: PlanningContext & Partial<Pick<PlanOptions, 'home' | 'hostScope'>>): Promise<{ report: DiagnosticReport; choices: PlanChoice[] }> {
   if (context.domain.id !== 'typescript') throw new UsageError('Planning is not implemented for domain: ' + context.domain.id);
   const report = await runDoctor(context);
-  return { report, choices: typescriptChoices(context, report) };
+  const choices: PlanChoice[] = [];
+  for (const choice of typescriptChoices(context, report)) {
+    if ((choice.id.startsWith('skill:') || choice.id.startsWith('rule:')) && !context.home) continue;
+    const proposal = await planTypeScript({ ...context, selections: [choice.id], home: context.home ?? context.project.root }, report);
+    if (!proposal.project.changes.length && !proposal.artifacts.some(artifact => artifact.plan.changes.length)) continue;
+    const checked = validateAdoptionPlan(proposal, context.domain.requirements);
+    if (!checked.valid) throw new Error('Invalid planning choice: ' + choice.id + ': ' + checked.diagnostics.map(d => d.message).join('; '));
+    choices.push(choice);
+  }
+  return { report, choices };
 }
 
 /**
@@ -65,6 +78,7 @@ export async function readPlanFile(root: string, path: string): Promise<string |
     });
     if (!stat) return null;
     if (stat.isSymbolicLink() || (index < parts.length - 1 ? !stat.isDirectory() : !stat.isFile())) throw new Error('Unsupported plan destination: ' + path);
+    if (index === parts.length - 1 && stat.nlink > 1) throw new Error('Hard-linked plan destination: ' + path);
     if (index === parts.length - 1 && stat.size > 2 * 1_048_576) throw new Error('Plan destination exceeds 2 MiB: ' + path);
   }
   const bytes = await readFile(destination);
@@ -78,7 +92,11 @@ export async function readPlanFile(root: string, path: string): Promise<string |
  * @throws UsageError for unavailable choices, or Error when diagnosis or plan validation fails.
  */
 export async function createPlan(options: PlanOptions, prepared?: Awaited<ReturnType<typeof preparePlan>>): Promise<AdoptionPlan> {
-  const { report, choices } = prepared ?? await preparePlan(options);
+  if (options.domain.id !== 'typescript') throw new UsageError('Planning is not implemented for domain: ' + options.domain.id);
+  const report = prepared?.report ?? await runDoctor(options);
+  // Direct planning (including install) accepts known idempotent operations;
+  // interactive callers pass the filtered, destination-specific choices.
+  const choices = prepared?.choices ?? typescriptChoices(options, report);
   const unknown = options.selections.filter(id => !choices.some(choice => choice.id === id));
   if (unknown.length) throw new UsageError('Unknown or unavailable plan choice: ' + unknown.join(', '));
   const plan = await planTypeScript(options, report);

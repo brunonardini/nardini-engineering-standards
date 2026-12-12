@@ -60,20 +60,63 @@ reads no files, and no schema is ever fetched from the network.
 ### Adoption planning
 
 - `preparePlan(context)` runs the same `runDoctor` engine and returns the original
-  report and available choices. TypeScript is the first supported planning domain.
+  report and only choices whose individual read-only proposals contain validated
+  file changes. TypeScript is the first supported planning domain. Artifact
+  discovery requires `home` in the context and uses `hostScope` (default `user`);
+  without `home`, only project configuration and library actions are considered.
+  Already satisfied requirements, present dependencies, identical artifacts,
+  conflicts and unsupported edits produce no available choice.
 - `createPlan(options, prepared?)` computes an Adoption Plan from explicit
   selections. It never writes, installs dependencies or executes project code.
   User artifact preconditions are read only from declared destinations below the
   supplied home directory; absolute machine paths are not recorded.
+  Passing prepared choices enforces that available action set. Direct calls
+  without preparation continue to support known idempotent operations, including
+  repeat installation. Prepared choices must use the same project and targets.
 - TypeScript planning supports compiler and module configuration, new ESLint
   configuration, simple lint scripts, missing development dependencies, and
   scoped Codex or Claude Code skills and rules. Existing unsupported configuration
   is preserved with limitations. Dependency versions come from verified Registry
   metadata, existing versions are preserved, and TSDoc source fixes require review.
 
-The CLI writes the requested plan document. Applying plans is a separate operation;
-no application API is exposed yet. The TypeScript parser is a pinned runtime
+`inspectPlanDocument(project, destination)` checks occupied paths, safe parent
+directories and the effective project `.gitignore` rules for `.nes/`, without
+writing. `writePlanDocument(plan, options)` validates and exclusively creates the
+document, with private file and new-directory permissions. Explicit
+`addToGitignore` approval can append `/.nes/`; existing ignore bytes and newline
+style are preserved. Symbolic links, hard-linked ignore files, Git metadata and
+collisions with proposed destinations are rejected. Failed writes restore the
+ignore file and remove the new document and empty directories, reporting any
+restoration failure. Plans are limited to 64 MiB of serialized JSON. Callers must
+prevent concurrent edits. No project changes are applied or staged.
+
+The TypeScript parser is a pinned runtime
 dependency for bounded JSONC edits, not a loader for project code.
+
+### Plan application and individual installation
+
+- `readAdoptionPlan(path)` reads a bounded JSON plan as data.
+- `applyPlan(input, options)` validates a TypeScript Adoption Plan against canonical
+  requirements, checks Git state, contained project and home destinations, and all
+  file preconditions. Its `approve(text, details)` callback receives the legacy
+  text preview plus detached `ApplyPreview` data before any write. The data groups
+  file operations and exact diffs by resolved scope and root, with limitations
+  and manual instructions. Changing this presentation data cannot change the
+  files the engine writes. Existing single-argument callbacks remain supported.
+  Presenters can show a compact file list, expose diffs on request, and display
+  instructions only after successful application. It returns
+  `applied`, `previewed` or `declined`. `dryRun` previews only; `force` accepts
+  dirty or non-Git projects without weakening validation or hashes.
+- Application rechecks preconditions after approval, preserves modified file modes,
+  and restores previous contents and removes new files and directories on write
+  failure. Restoration failures identify the affected paths. Callers must prevent
+  concurrent edits during application; this is not an operating system transaction.
+- `createInstallPlan(context, options)` plans one TypeScript skill, rule or tooling
+  library using the same planner, without writing a plan document. Libraries edit
+  only `package.json`; dependency installation and lockfile updates remain manual.
+
+Plan validation does not authenticate its producer. Review plan contents before
+approval. Instructions are displayed as data and are never executed.
 
 Diagnostics carry paths and codes. When the original report or canonical
 requirements are not supplied, validators return explicit warnings instead of

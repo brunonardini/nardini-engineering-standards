@@ -1,11 +1,70 @@
 import { resolve } from 'node:path';
-import type { AdoptionPlan, Change, DiagnosticReport, EngineeringRequirement, Limitation } from '@nardini/nes-core';
+import type { AdoptionPlan, ApplyPreview, Change, DiagnosticReport, EngineeringRequirement, Limitation } from '@nardini/nes-core';
 import type { Colors } from 'picocolors/types.js';
 
 /** Findings shown per requirement in text output; JSON output always carries every finding. */
 const FINDING_LIMIT = 20;
 /** Keep terminal summaries readable; the saved JSON retains every detail. */
 const PLAN_DETAIL_LIMIT = 8;
+
+/** Show every proposed file once per resolved scope; source content is opt-in. */
+export function renderApplication(preview: ApplyPreview, colors: Colors, showDiff = false): string {
+  const changes = preview.targets.flatMap(target => target.changes);
+  const labels = { create: '+ CREATE', modify: '~ MODIFY', delete: '- DELETE' };
+  const paint = { create: colors.green, modify: colors.cyan, delete: colors.red };
+  const lines = [colors.bold('NES apply: ' + preview.domain)];
+  for (const target of preview.targets) {
+    lines.push('', colors.bold(target.scope === 'project' ? 'Project' : 'User'), '  ' + colors.dim(target.root), '');
+    for (const change of target.changes) lines.push('  ' + paint[change.operation](labels[change.operation]) + '  ' + change.path);
+  }
+  const count = (operation: Change['operation']): number => changes.filter(change => change.operation === operation).length;
+  lines.push('', changes.length ? changes.length + (changes.length === 1 ? ' file: ' : ' files: ') + count('create') + ' to create, ' + count('modify') + ' to modify, ' + count('delete') + ' to delete' : 'No changes to apply.');
+  const notes = new Set<string>();
+  const documentation = new Set<string>();
+  for (const limitation of preview.limitations) {
+    if (limitation.code === 'DOCUMENTATION_REVIEW_REQUIRED' && limitation.requirementId) documentation.add(limitation.requirementId);
+    else notes.add(limitation.message);
+  }
+  if (documentation.size) notes.add('Source documentation needs review: ' + [...documentation].join(', ') + '.');
+  if (notes.size) lines.push('', colors.yellow(colors.bold('Review notes')), ...[...notes].map(note => '  ' + colors.yellow('!') + ' ' + note));
+  if (showDiff && changes.length) {
+    lines.push('', colors.bold('Diff'));
+    for (const target of preview.targets) lines.push('', target.root, ...target.changes.map(change => change.diff));
+  }
+  return lines.join('\n') + '\n\n';
+}
+
+/** Report completed operations and manual instructions only after successful application. */
+export function renderApplicationResult(preview: ApplyPreview, colors: Colors): string {
+  const changes = preview.targets.flatMap(target => target.changes);
+  const operations = (['create', 'modify', 'delete'] as const).flatMap(operation => {
+    const count = changes.filter(change => change.operation === operation).length;
+    const past = { create: 'created', modify: 'modified', delete: 'deleted' };
+    return count ? [count + (count === 1 ? ' file ' : ' files ') + past[operation]] : [];
+  });
+  const lines = [colors.green(operations.length ? 'Applied: ' + operations.join(', ') + '.' : 'No changes to apply.')];
+  const seen = new Set<string>();
+  for (const instruction of preview.instructions) {
+    const key = JSON.stringify([instruction.type, instruction.description, instruction.command ?? '']);
+    if (seen.has(key)) continue;
+    if (!seen.size) lines.push('', colors.bold('Next steps (manual)'));
+    seen.add(key);
+    lines.push('  - ' + instruction.description);
+    if (instruction.type === 'command' && instruction.command) lines.push('', colors.bold(colors.cyan(instruction.command)), '');
+  }
+  return lines.join('\n') + '\n';
+}
+
+/** Distinguish verified automatic compliance from unresolved or manual-only work. */
+export function renderPlanningStatus(report: DiagnosticReport, colors: Colors): string {
+  const automatic = report.assessments.filter(assessment => report.requirements.some(requirement => requirement.id === assessment.requirementId &&
+    requirement.strategies.some(strategy => strategy.id === assessment.strategyId && strategy.type === 'deterministic' && strategy.purpose === 'verification')));
+  const compliant = automatic.some(assessment => assessment.status === 'PASS') && automatic.every(assessment => ['PASS', 'NOT_APPLICABLE'].includes(assessment.status));
+  const lines = compliant ? [colors.green('Project is already compliant with the automatically checked requirements in this assessment.')] : [];
+  const unresolved = [...new Set(report.assessments.filter(assessment => !['PASS', 'NOT_APPLICABLE'].includes(assessment.status)).map(assessment => assessment.requirementId))];
+  if (unresolved.length) lines.push('Requirements still needing changes or review: ' + unresolved.join(', ') + '.');
+  return lines.length ? lines.join('\n') + '\n\n' : '';
+}
 
 /** Present planned destinations and review notes without printing source content or implying application. */
 export function renderPlan(plan: AdoptionPlan, destination: string, roots: { project: string; user: string }, colors: Colors): string {
@@ -62,9 +121,17 @@ export function renderPlan(plan: AdoptionPlan, destination: string, roots: { pro
     for (const description of instructions.slice(0, PLAN_DETAIL_LIMIT)) lines.push('    - ' + description);
     if (instructions.length > PLAN_DETAIL_LIMIT) lines.push('    ' + colors.dim('... ' + (instructions.length - PLAN_DETAIL_LIMIT) + ' more instructions in the saved plan.'));
   }
-  lines.push('', 'Review the saved JSON plan. Applying plans is not available yet.',
-    colors.dim('Only the plan document was written. No planned changes were applied.'), '');
+  lines.push('', colors.dim('Only the plan document was written. No planned changes were applied.'), '');
   return lines.join('\n') + '\n';
+}
+
+/** Keep the complete command on its own line, without a prompt prefix that could be copied. */
+export function renderApplyCommand(plan: AdoptionPlan, command: string, colors: Colors): string {
+  if (!plan.project.changes.length && !plan.artifacts.some(artifact => artifact.plan.changes.length)) {
+    return colors.bold('No changes to apply.') + '\n\n';
+  }
+  return [colors.bold('Next step: review and apply the plan'), '', colors.bold(colors.cyan(command)), '',
+    'Lists the files and asks for confirmation before making changes. Use --diff to inspect the full diff.', ''].join('\n') + '\n';
 }
 
 type Outcome = 'FAIL' | 'WARN' | 'PASS' | 'N/A' | 'REVIEW';

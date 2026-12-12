@@ -9,6 +9,8 @@ test.each(['version', '--version'])('reports engine version and unresolved Regis
   expect(result.status).toBe(0);
   expect(result.stdout).toContain(`NES engine ${engineVersion}`);
   expect(result.stdout).toContain('Registry: not resolved');
+  expect(result.stdout.startsWith('\n')).toBe(true);
+  expect(result.stdout.endsWith('\n\n')).toBe(true);
   expect(result.stderr).toBe('');
 });
 
@@ -16,8 +18,10 @@ test.each(['', '--help', '-h'])('explains implemented functionality with %s', (a
   const result = spawnSync(process.execPath, [entry, ...(argument ? [argument] : [])], { encoding: 'utf8' });
   expect(result.status).toBe(0);
   expect(result.stdout).toContain('Usage: nes');
-  expect(result.stdout).toContain('Planned: apply, install <type> <artifact-id>, and report render.');
+  expect(result.stdout).toContain('Planned: report render.');
   expect(result.stdout).toContain('doctor [options] <domain>');
+  expect(result.stdout.startsWith('\n')).toBe(true);
+  expect(result.stdout.endsWith('\n\n')).toBe(true);
   expect(result.stderr).toBe('');
 });
 
@@ -26,6 +30,8 @@ test.each(['doctor', 'doctor ts', 'validate', 'validate ts', 'plan', 'plan ts', 
   expect(result.status).toBe(64);
   expect(result.stderr).toContain('error:');
   expect(result.stderr).toContain('Usage: nes');
+  expect(result.stderr.startsWith('\n')).toBe(true);
+  expect(result.stderr.endsWith('\n\n')).toBe(true);
   expect(result.stdout).toBe('');
 });
 
@@ -33,6 +39,8 @@ test('generates subcommand help', () => {
   const result = spawnSync(process.execPath, [entry, 'version', '--help'], { encoding: 'utf8' });
   expect(result.status).toBe(0);
   expect(result.stdout).toContain('Usage: nes version');
+  expect(result.stdout.startsWith('\n')).toBe(true);
+  expect(result.stdout.endsWith('\n\n')).toBe(true);
   expect(result.stderr).toBe('');
 });
 

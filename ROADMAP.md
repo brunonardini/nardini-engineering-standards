@@ -32,9 +32,13 @@ before they are available on npm):
   - `nes doctor <domain> --check`: the same diagnosis with enforcement exit codes
     for CI, replacing the former top-level `validate` command.
   - `nes plan typescript`: interactive adoption planning using the doctor engine;
-    explicit selections support unattended use. Writes `nes-typescript-plan.json`
-    or the chosen output, without applying changes. Choices cover configuration,
+    explicit selections support unattended use. Asks for a temporary directory,
+    suggesting `.nes/`, or accepts `--directory` / an exact `--output`. Offers an
+    explicitly approved `/.nes/` rule in `.gitignore`; never stages files or
+    applies proposals. Choices cover configuration,
     missing development dependencies, skills and rules for Codex and Claude Code.
+    Only choices producing applicable file changes are listed. With no actions,
+    it reports assessed compliance and outstanding reviews without writing a plan.
   - `nes requirements list|show`: requirement content and semantic guidance.
   - `nes report validate`: validation of reports, including derived reports
     produced by agent skills.
@@ -53,6 +57,19 @@ before they are available on npm):
   standard in CI.
 - **Releases**: independent package versions with an owner-approved npm release
   process ([RELEASING.md](RELEASING.md)).
+- **Apply reviewed plans.** `nes apply <plan>` applies exactly the project changes
+  and scoped artifacts selected with `plan`. Validate every target and hash,
+  list affected files and operations, offer the full diff with `--diff`, confirm
+  (or use `--yes`), support `--dry-run`, refuse dirty or
+  non-Git projects unless `--force` is explicit, and roll back on write failure.
+  Never execute plan instructions, package managers or project code. Configuration
+  edits remain minimal, idempotent and free of NES marks; selected agent artifacts
+  are explicit installations. No top-level `fix` command is planned.
+- **Install individual artifacts.** `nes install <type> <artifact-id>`, for example
+  `nes install skill nes-doctor-typescript`, plans and applies only the requested
+  artifact through the same machinery. Artifact IDs identify their TypeScript
+  domain without a redundant domain argument or separate `skills install` command.
+  Supports TypeScript skills, rules and individual development libraries.
 
 ## Next
 
@@ -64,18 +81,6 @@ The consumer commands, so that adopting a standard needs no manual setup:
   everyday use. Opt-in configuration (`--config`) for pinning Registry versions.
 - **Report rendering.** `nes report render`, presenting derived reports with the
   same output as `doctor`, as text or Markdown.
-- **Apply reviewed plans.** `nes apply <plan>` applies exactly the project changes
-  and scoped artifacts selected with `plan`. Validate every target and hash,
-  preview the diff, confirm (or use `--yes`), support `--dry-run`, refuse dirty or
-  non-Git projects unless `--force` is explicit, and roll back on write failure.
-  Never execute plan instructions, package managers or project code. Configuration
-  edits remain minimal, idempotent and free of NES marks; selected agent artifacts
-  are explicit installations. No top-level `fix` command is planned.
-- **Install individual artifacts.** `nes install <type> <artifact-id>`, for example
-  `nes install skill nes-doctor-typescript`, plans and applies only the requested
-  artifact through the same machinery. Its catalog entry identifies the domain;
-  no redundant domain argument or separate `skills install` command is needed.
-  Start with skills, rules and development libraries that NES actually offers.
 - **Expand planning safely.** Add supported edits for existing ESLint configurations,
   tested source remediations and dependency compatibility decisions. Preserve
   explicit limitations until each transformation is reliable.

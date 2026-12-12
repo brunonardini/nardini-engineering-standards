@@ -70,6 +70,10 @@ Canonical requirement IDs identify configuration choices; `libraries` selects
 missing development dependencies; `skill:<host>` and `rule:<host>` select the
 domain's corresponding artifacts. Unknown or category-excluded choices MUST be
 rejected. Choices and their required tooling MUST be explained before selection.
+An available choice MUST produce at least one valid file change in its resolved
+project or artifact destination when proposed independently. Already satisfied
+choices and operations limited to manual instructions MUST NOT be listed as
+available actions. Discovery MUST remain read-only.
 
 Unsupported configurations, conflicting artifacts, unverified dependency
 compatibility and source corrections requiring judgment MUST be recorded as
@@ -86,8 +90,12 @@ Enforce aggregate content limits across the entire Adoption Plan, not just each
 section. Its project and artifact changes together carry at most 32 MiB of final
 UTF-8 content; each change remains bounded by 2 MiB.
 
-Before applying, validate every target, verify all preconditions, show the exact
-diff and obtain approval. A mismatch aborts before any target is written.
+Before applying, validate every target, verify all preconditions, show every
+affected file with its operation and resolved scope root, and obtain approval.
+The complete exact diff MUST be available on explicit request. Group shared
+destinations and repeated review notes; distinguish deletions explicitly. Manual
+instructions are presented after successful application and are never executed.
+A mismatch aborts before any target is written.
 Application MUST follow Change Plan safeguards across all sections as a single
 operation, including restoration of prior contents when a write fails. No
 instruction is executed. A plan document being valid alone does not prove
@@ -96,12 +104,31 @@ filesystem containment, provenance authenticity or current preconditions.
 ## 6. Plan document output
 
 Requesting plan generation explicitly requests a document named
-`nes-<canonical-domain>-plan.json`, unless an output path was supplied. Existing
-files MUST NOT be overwritten. Only that document is written; none of the planned
-project or user changes are applied. The document may contain project source or
+`nes-<canonical-domain>-plan.json` inside a selected temporary directory. Interactive
+generation MUST ask for that directory and suggest `.nes/` relative to the project.
+Unattended generation defaults to `.nes/` and MUST accept an explicit directory.
+An explicit output file path bypasses directory selection. When no
+actions are available, the command MUST report the assessed state without
+writing a document. Missing automatic actions MUST NOT imply that unresolved
+requirements are compliant. An empty selection writes a document only when an
+output path was explicitly requested and actions were available. Existing
+files MUST NOT be overwritten. Apart from the document and required parent
+directories, only the separately approved ignore edit below may be written;
+none of the planned project or user changes are applied. The document may contain project source or
 configuration content and SHOULD be created with owner-only permissions where
-the platform supports them. No hidden metadata, backups or caches are created in
-the project.
+the platform supports them. New directories SHOULD use owner-only permissions.
+Directory traversal through symbolic links and collisions with planned targets
+MUST be rejected. No hidden metadata, backups or caches are created in the project.
+
+When the project-root `.nes/` directory is used, planning MUST check whether the
+project `.gitignore` effectively ignores it. If not, interactive planning MUST
+offer to append `/.nes/`. The edit requires separate confirmation, with an
+unattended equivalent. Declining the edit MUST NOT prevent saving the plan.
+Existing comments, rules and newline style MUST be preserved; effective ignore
+rules MUST NOT be duplicated. On write failure, restore prior ignore content
+and remove the new plan and empty directories, reporting restoration failures.
+No files are staged or committed. An ignore edit is itself a working-tree change
+and MUST NOT bypass application Git checks. Plan documents are retained for review.
 
 Interactive selection MUST have unattended equivalents. Without a terminal,
 explicit choices are required and no prompt may start. User scope is recommended

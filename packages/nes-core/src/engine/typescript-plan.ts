@@ -123,6 +123,7 @@ export async function planTypeScript(options: PlanOptions, report: DiagnosticRep
       if (selected.has('libraries')) {
         const dependencies = { ...(parsed.dependencies as Record<string, unknown> ?? {}), ...(parsed.devDependencies as Record<string, unknown> ?? {}) };
         for (const [name, version] of Object.entries(versions)) {
+          if (options.libraryNames && !options.libraryNames.includes(name)) continue;
           const id = name === 'typescript' ? 'TS-CMP-001' : name === 'eslint-plugin-tsdoc' ? 'TS-LNT-002' : 'TS-LNT-001';
           if (!requirements.has(id)) continue;
           if (Object.hasOwn(dependencies, name)) {

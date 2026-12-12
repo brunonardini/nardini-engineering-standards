@@ -102,20 +102,41 @@ promises:
   unless the user asks with `--output` or `--config`. Caches live in the
   operating system cache directory. No telemetry; the network is used only to
   resolve Registry content, and offline mode must work. Explicit `plan`
-  generation writes only its requested plan document.
+  generation writes its requested document and missing parent directories, plus
+  the project-root `/.nes/` ignore rule only with separate explicit approval.
 - `doctor` (including `--check`) stay read-only.
 - `plan <domain>` uses the doctor engine and records user selections in an
-  Adoption Plan. It writes only `nes-<canonical-domain>-plan.json` or an explicit
-  `--output`, never overwrites an existing plan and never applies its proposals.
-  Without a terminal, require explicit selections. Skills and rules have explicit
+  Adoption Plan. It asks for a temporary directory, suggests `.nes/`, and writes
+  `nes-<canonical-domain>-plan.json` there. `--directory` supplies the directory;
+  `--output` supplies the exact path. It never overwrites an existing plan or
+  applies its proposals. Missing directories and documents use private permissions
+  where supported. Directory ancestors must not traverse symbolic links.
+  Without a terminal, require explicit selections when actions are available.
+  Skills and rules have explicit
   host and scope targets, with user scope recommended and the unattended default.
-- Future `apply <plan>` and `install <type> <artifact-id>` add no NES marks to
+  Discover choices by computing read-only proposals; list only choices with valid
+  file changes in the selected scope. With no actions, report assessed compliance
+  and pending reviews and write no plan. An empty selection writes a document
+  only with explicit `--output`. Check occupied output paths after discovery and
+  before action selection; never overwrite an existing file.
+  Validate `.nes/` against the project `.gitignore` during `plan`. Offer to add
+  `/.nes/` with separate confirmation or `--add-to-gitignore`; preserve existing
+  content and newline style, do not duplicate effective ignore rules, and restore
+  prior content if saving fails. No command stages or commits consumer files.
+  Warn that editing `.gitignore` itself needs a commit before clean-tree apply.
+  `apply` never repairs `.gitignore` or exempts staged changes from dirty checks.
+- `apply <plan>` and `install <type> <artifact-id>` add no NES marks to
   ordinary configuration (banners, comments, fields, `@nardini/*` dependencies,
   hooks), follow project conventions and produce minimal, idempotent diffs.
   Installing selected agent artifacts is explicit. They preview and confirm, support `--yes` and
   `--dry-run`, refuse a dirty working tree or a project without Git unless
   `--force` is given, and exit 4 when the user declines. They never wait for input
   without a terminal.
+- Application previews list every affected file with its operation, grouped by
+  resolved project or user destination. Use green `+ CREATE`, cyan `~ MODIFY`
+  and red `- DELETE` markers; labels remain understandable without color.
+  Show unique relevant limitations before confirmation, expose the complete diff
+  through `--diff`, and present manual instructions after successful application.
 - NES never runs the project's package manager or other project code. Plans
   describe manifest edits and leave dependency installation to the user.
 - Registry content is fetched as the `@nardini/nes-registry` npm tarball over
@@ -134,6 +155,12 @@ promises:
   compliance (3). Unknown domains and categories are usage errors.
 - Style output only when the stream is a terminal with color support. Redirected
   output stays plain, even with `FORCE_COLOR`; `NO_COLOR` disables styling.
+- Always style runnable command suggestions in CLI output with cyan
+  (`\x1b[36m`, using `colors.cyan`). Bright cyan (`\x1b[96m`) is an allowed
+  alternative when stronger contrast is needed. Apply this convention across
+  commands, including future commands. Bold may reinforce the call to action.
+  Put the complete command on its own line without a prompt prefix, so users can
+  copy it directly. Follow the terminal and `NO_COLOR` policy above.
 - Unimplemented commands fail honestly instead of pretending to work.
 - Interactive planning uses
   [`@inquirer/prompts`](https://github.com/SBoudrias/Inquirer.js) as a CLI

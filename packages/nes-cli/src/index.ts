@@ -10,7 +10,7 @@ import { typescriptGates } from '@nardini/nes-gates/typescript';
 import { Command, CommanderError, Option } from 'commander';
 import pc from 'picocolors';
 import { checkbox, confirm, select } from '@inquirer/prompts';
-import { renderApplyCommand, renderPlan, renderRequirement, renderText } from './render.js';
+import { renderApplyCommand, renderPlan, renderPlanningStatus, renderRequirement, renderText } from './render.js';
 
 // Frame each populated CLI stream once, leaving explicitly written documents untouched.
 const outputStreams = new Map<NodeJS.WriteStream, string>();
@@ -62,7 +62,7 @@ const formatOption = () => new Option('--format <format>', 'output format').choi
 const collect = (value: string, previous: string[] = []): string[] => [...previous, value];
 
 /**
- * Refuse an occupied output path before project analysis or interactive selection.
+ * Refuse an occupied output path before interactive action selection or writing.
  * @throws Error when the destination exists or its metadata cannot be read.
  */
 async function assertPlanOutputAvailable(destination: string): Promise<void> {
@@ -122,21 +122,39 @@ program.command('plan')
     const registry = await loadRegistry(resolve(options.registry));
     const domain = resolveDomain(registry, domainName);
     const destination = resolve(options.output ?? 'nes-' + domain.id + '-plan.json');
-    if (!options.list) await assertPlanOutputAvailable(destination);
     const project = await scanProject(process.cwd());
     const context = { registry, domain, project, gates: GATES[domain.id] ?? NO_GATES, engineVersion, ...(options.category ? { categories: options.category } : {}) };
-    const prepared = await preparePlan(context);
-    if (options.list) { writeOutput(JSON.stringify(prepared.choices, null, 2) + '\n'); return; }
     const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+    let scope = options.scope ?? 'user';
+    let prepared = await preparePlan({ ...context, home: homedir(), hostScope: scope });
+    if (interactive && !options.list && !options.scope && !options.include && !options.all) {
+      const projectPrepared = await preparePlan({ ...context, home: homedir(), hostScope: 'project' });
+      const hasArtifactAction = [...prepared.choices, ...projectPrepared.choices].some(choice => choice.id.startsWith('skill:') || choice.id.startsWith('rule:'));
+      if (hasArtifactAction) {
+        await assertPlanOutputAvailable(destination);
+        beginOutput();
+        scope = await select({ message: 'Agent artifact scope for available actions', choices: [{ name: 'User (recommended)', value: 'user' as const }, { name: 'Project', value: 'project' as const }] });
+        if (scope === 'project') prepared = projectPrepared;
+      }
+    }
+    if (options.list) { writeOutput(JSON.stringify(prepared.choices, null, 2) + '\n'); return; }
+    const unavailable = options.include?.filter(id => id !== 'none' && !prepared.choices.some(choice => choice.id === id)) ?? [];
+    if (unavailable.length) throw new UsageError('Unknown or unavailable actionable plan choice: ' + unavailable.join(', ') + '. Use --list to discover available actions.');
+    if (!prepared.choices.length) {
+      writeOutput(renderPlanningStatus(prepared.report, outputColors));
+      writeOutput('No actionable items available. No plan was written.\n'); return;
+    }
+    await assertPlanOutputAvailable(destination);
     if (!interactive && !options.all && !options.include) throw new UsageError('Without a terminal, select --include <choice> or --all. Use --list to discover choices.');
+    writeOutput(renderPlanningStatus(prepared.report, outputColors));
     if (interactive && !options.all && !options.include) beginOutput();
     const selections = options.all ? prepared.choices.map(choice => choice.id) : options.include
       ? options.include.filter(id => id !== 'none')
       : await checkbox({ message: 'Select changes to include. Unselected requirements remain pending.', choices: prepared.choices.map(choice => ({ name: choice.title, value: choice.id })) });
-    const hasArtifacts = selections.some(id => id.startsWith('skill:') || id.startsWith('rule:'));
-    if (interactive && hasArtifacts && !options.scope) beginOutput();
-    const scope = options.scope ?? (interactive && hasArtifacts ? await select({ message: 'Agent artifact scope', choices: [{ name: 'User (recommended)', value: 'user' as const }, { name: 'Project', value: 'project' as const }] }) : 'user');
     const plan = await createPlan({ ...context, selections, hostScope: scope, home: homedir() }, prepared);
+    if (!plan.project.changes.length && !plan.artifacts.some(artifact => artifact.plan.changes.length) && !options.output) {
+      writeOutput('No changes selected. No plan was written.\n'); return;
+    }
     if ([...plan.project.changes, ...plan.artifacts.filter(a => a.scope === 'project').flatMap(a => a.plan.changes)].some(change => resolve(project.root, change.path) === destination)) throw new UsageError('Plan output cannot be a planned destination.');
     // The early check is advisory; exclusive creation still protects against a concurrent writer.
     const file = await open(destination, 'wx', 0o600);

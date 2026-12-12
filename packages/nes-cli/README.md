@@ -65,24 +65,40 @@ Choices include requirement IDs for compiler flags, module settings and lint
 setup, `libraries` for missing development dependencies, and `skill:codex`,
 `skill:claude-code`, `rule:codex`, `rule:claude-code` for agent artifacts.
 Use `--list` for the choices available in the selected categories.
+Only choices that generate validated file changes are listed. Already satisfied
+requirements, present dependencies, identical installed artifacts, conflicts and
+unsupported edits are omitted. `--include` rejects choices unavailable for the
+current project and target scope. `--list` keeps its JSON array output and returns
+`[]` when no actions remain.
 `--include` is repeatable; `--include none` selects an empty plan. `--all`
 explicitly selects all available choices and cannot be combined with `--include`.
 Without a terminal, `--include` or `--all` is required; no prompt starts.
+When no actions are available, neither selections nor a terminal are required:
+the command reports the assessed state, exits 0 and writes no plan, even with
+`--output`. Verified automatic compliance is reported separately from unresolved
+requirements; manual-only work is never described as compliance. Optional artifact
+installations can still be available in an otherwise conforming project.
 
 Artifact scope is selected interactively, recommending `user`; unattended runs
-default to `user`. `--scope user|project` sets it explicitly. Skills target
+default to `user`. `--scope user|project` sets it explicitly. Interactive scope
+selection precedes action selection so that
+every offered artifact has changes at its actual destination. Skills target
 `.agents/skills/<id>/` for Codex and `.claude/skills/<id>/` for Claude Code,
 relative to the project or home directory. Claude rules target
 `.claude/rules/typescript.md`. Codex rules target project `AGENTS.md` only;
-user-scope Codex rules are reported as unsupported. Existing different artifacts
-are preserved and reported as conflicts.
+user-scope Codex rules are unavailable. Existing different artifacts
+are preserved and omitted from available choices.
 
 The plan embeds the original diagnosis, selections, project changes and separate
 artifact targets. The filename uses the canonical domain, even with `ts`.
 `--output` overrides it. Existing files and symbolic links are never overwritten.
-An occupied output path is reported before project analysis or interactive
-questions. Use `--output` to choose another destination. `--list` does not write
+An occupied output path is reported after action discovery and before interactive
+action selection. Use `--output` to choose another destination. `--list` does not write
 a plan and does not require an available output path.
+When actions exist but none are selected, the default plan document is omitted;
+explicit `--output` can still request an empty selection document. No available
+actions always means no document, including when an existing plan occupies the
+default path.
 The only write is the plan document; no configuration, library or skill is installed.
 
 Supported edits preserve JSONC comments and unrelated properties. Existing

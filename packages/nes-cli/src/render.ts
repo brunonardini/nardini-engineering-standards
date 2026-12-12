@@ -7,6 +7,17 @@ const FINDING_LIMIT = 20;
 /** Keep terminal summaries readable; the saved JSON retains every detail. */
 const PLAN_DETAIL_LIMIT = 8;
 
+/** Distinguish verified automatic compliance from unresolved or manual-only work. */
+export function renderPlanningStatus(report: DiagnosticReport, colors: Colors): string {
+  const automatic = report.assessments.filter(assessment => report.requirements.some(requirement => requirement.id === assessment.requirementId &&
+    requirement.strategies.some(strategy => strategy.id === assessment.strategyId && strategy.type === 'deterministic' && strategy.purpose === 'verification')));
+  const compliant = automatic.some(assessment => assessment.status === 'PASS') && automatic.every(assessment => ['PASS', 'NOT_APPLICABLE'].includes(assessment.status));
+  const lines = compliant ? [colors.green('Project is already compliant with the automatically checked requirements in this assessment.')] : [];
+  const unresolved = [...new Set(report.assessments.filter(assessment => !['PASS', 'NOT_APPLICABLE'].includes(assessment.status)).map(assessment => assessment.requirementId))];
+  if (unresolved.length) lines.push('Requirements still needing changes or review: ' + unresolved.join(', ') + '.');
+  return lines.length ? lines.join('\n') + '\n\n' : '';
+}
+
 /** Present planned destinations and review notes without printing source content or implying application. */
 export function renderPlan(plan: AdoptionPlan, destination: string, roots: { project: string; user: string }, colors: Colors): string {
   const sections = [plan.project, ...plan.artifacts.map(artifact => artifact.plan)];

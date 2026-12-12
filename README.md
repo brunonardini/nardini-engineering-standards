@@ -118,6 +118,13 @@ with existing TypeScript projects and projects adopting TypeScript. It writes an
 [Adoption Plan](specifications/adoption-plan.md), never applies its changes, and
 never overwrites an existing plan. Existing executable lint configurations and
 source documentation requiring judgment remain explicit review items.
+Only choices that produce applicable file changes are offered, including in
+`--list`. Requirements already satisfied, installed artifacts and unsupported or
+conflicting edits are omitted. When no actions remain, `plan` reports the assessed
+compliance and pending reviews, exits successfully and writes no plan. Selecting
+no actions also writes no default document; an explicit `--output` can request an
+empty selection document when actions are available. Missing automatic edits do
+not establish compliance with unresolved requirements.
 After generation, `plan` suggests `nes apply` with the saved filename. `apply`
 validates the plan and current file hashes, previews exact diffs and asks for
 confirmation. `install skill|rule|library <artifact-id>` creates an in-memory
@@ -138,8 +145,9 @@ and lockfile updates remain manual instructions. No project code is executed.
 
 - **No traces in your project.** NES creates no configuration, lock, cache or
   report file in the project. Reports are written only to the path you pass with
-  `--output`. Explicitly requesting `plan` writes `nes-<domain>-plan.json`, or
-  the chosen `--output`, containing proposed changes only.
+  `--output`. Selecting actions with `plan` writes `nes-<domain>-plan.json`, or
+  the chosen `--output`, containing proposed changes only. No document is written
+  when no actions are available.
   Explicit `apply` and `install` write only their reviewed targets, without NES
   marks in ordinary configuration, and restore prior contents on write failure.
 - **Read-only assessments.** `doctor` (including `--check`) never modifies the project.

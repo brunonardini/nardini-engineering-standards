@@ -35,6 +35,8 @@ before they are available on npm):
     explicit selections support unattended use. Writes `nes-typescript-plan.json`
     or the chosen output, without applying changes. Choices cover configuration,
     missing development dependencies, skills and rules for Codex and Claude Code.
+    Only choices producing applicable file changes are listed. With no actions,
+    it reports assessed compliance and outstanding reviews without writing a plan.
   - `nes requirements list|show`: requirement content and semantic guidance.
   - `nes report validate`: validation of reports, including derived reports
     produced by agent skills.

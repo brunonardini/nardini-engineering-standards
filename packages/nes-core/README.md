@@ -60,11 +60,19 @@ reads no files, and no schema is ever fetched from the network.
 ### Adoption planning
 
 - `preparePlan(context)` runs the same `runDoctor` engine and returns the original
-  report and available choices. TypeScript is the first supported planning domain.
+  report and only choices whose individual read-only proposals contain validated
+  file changes. TypeScript is the first supported planning domain. Artifact
+  discovery requires `home` in the context and uses `hostScope` (default `user`);
+  without `home`, only project configuration and library actions are considered.
+  Already satisfied requirements, present dependencies, identical artifacts,
+  conflicts and unsupported edits produce no available choice.
 - `createPlan(options, prepared?)` computes an Adoption Plan from explicit
   selections. It never writes, installs dependencies or executes project code.
   User artifact preconditions are read only from declared destinations below the
   supplied home directory; absolute machine paths are not recorded.
+  Passing prepared choices enforces that available action set. Direct calls
+  without preparation continue to support known idempotent operations, including
+  repeat installation. Prepared choices must use the same project and targets.
 - TypeScript planning supports compiler and module configuration, new ESLint
   configuration, simple lint scripts, missing development dependencies, and
   scoped Codex or Claude Code skills and rules. Existing unsupported configuration

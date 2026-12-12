@@ -70,6 +70,10 @@ Canonical requirement IDs identify configuration choices; `libraries` selects
 missing development dependencies; `skill:<host>` and `rule:<host>` select the
 domain's corresponding artifacts. Unknown or category-excluded choices MUST be
 rejected. Choices and their required tooling MUST be explained before selection.
+An available choice MUST produce at least one valid file change in its resolved
+project or artifact destination when proposed independently. Already satisfied
+choices and operations limited to manual instructions MUST NOT be listed as
+available actions. Discovery MUST remain read-only.
 
 Unsupported configurations, conflicting artifacts, unverified dependency
 compatibility and source corrections requiring judgment MUST be recorded as
@@ -96,7 +100,11 @@ filesystem containment, provenance authenticity or current preconditions.
 ## 6. Plan document output
 
 Requesting plan generation explicitly requests a document named
-`nes-<canonical-domain>-plan.json`, unless an output path was supplied. Existing
+`nes-<canonical-domain>-plan.json`, unless an output path was supplied. When no
+actions are available, the command MUST report the assessed state without
+writing a document. Missing automatic actions MUST NOT imply that unresolved
+requirements are compliant. An empty selection writes a document only when an
+output path was explicitly requested and actions were available. Existing
 files MUST NOT be overwritten. Only that document is written; none of the planned
 project or user changes are applied. The document may contain project source or
 configuration content and SHOULD be created with owner-only permissions where

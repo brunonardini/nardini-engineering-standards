@@ -107,8 +107,14 @@ promises:
 - `plan <domain>` uses the doctor engine and records user selections in an
   Adoption Plan. It writes only `nes-<canonical-domain>-plan.json` or an explicit
   `--output`, never overwrites an existing plan and never applies its proposals.
-  Without a terminal, require explicit selections. Skills and rules have explicit
+  Without a terminal, require explicit selections when actions are available.
+  Skills and rules have explicit
   host and scope targets, with user scope recommended and the unattended default.
+  Discover choices by computing read-only proposals; list only choices with valid
+  file changes in the selected scope. With no actions, report assessed compliance
+  and pending reviews and write no plan. An empty selection writes a document
+  only with explicit `--output`. Check occupied output paths after discovery and
+  before action selection; never overwrite an existing file.
 - `apply <plan>` and `install <type> <artifact-id>` add no NES marks to
   ordinary configuration (banners, comments, fields, `@nardini/*` dependencies,
   hooks), follow project conventions and produce minimal, idempotent diffs.

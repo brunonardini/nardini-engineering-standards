@@ -1,5 +1,28 @@
 # @nardini/nes-cli
 
+## 0.4.0
+
+### Minor Changes
+
+- dad3486: Replace the top-level `nes validate <domain>` command with `nes doctor <domain> --check`.
+  Add interactive TypeScript adoption planning, explicit unattended selections, scoped
+  agent artifacts and a validated Adoption Plan contract. Plans propose changes only;
+  application and individual artifact installation remain separate future commands.
+
+### Patch Changes
+
+- dad3486: Present generated plans as a readable summary instead of full file diffs, with a
+  highlighted output path, change totals, explicit artifact destinations and grouped
+  review notes. Respect NO_COLOR and keep redirected output free of ANSI styling.
+  Label file actions as WILL CREATE, WILL MODIFY or WILL DELETE, and present planned
+  changes before project details, totals, the saved plan path and review notes.
+- dad3486: Check for an existing plan output before scanning the project or prompting for
+  choices. Report a clear destination error while retaining exclusive creation to
+  prevent overwrites if another process creates the file during planning.
+- Updated dependencies [dad3486]
+  - @nardini/nes-core@0.4.0
+  - @nardini/nes-gates@0.1.2
+
 ## 0.3.1
 
 ### Patch Changes

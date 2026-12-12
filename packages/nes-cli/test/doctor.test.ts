@@ -133,22 +133,24 @@ describe('nes plan', () => {
     expect(plan.project.changes.every(c => c.before === null)).toBe(true);
     expect(readdirSync(root)).toEqual([]);
   });
+  const actionableChoices = ['libraries', 'skill:codex', 'skill:claude-code', 'rule:codex', 'rule:claude-code'];
   it('omits satisfied requirements while retaining independently applicable changes', () => {
     const root = project(conforming());
     const listed = nes(root, 'plan', 'ts', '--registry', registry, '--list', '--scope', 'project');
     expect(listed.status, listed.stderr).toBe(0);
     const ids = (JSON.parse(listed.stdout) as { id: string }[]).map(choice => choice.id);
     for (const id of ['TS-MOD-002', 'TS-LNT-001', 'TS-LNT-003']) expect(ids).not.toContain(id);
-    expect(ids).toContain('libraries');
-    for (const id of ids) {
-      const output = planPath(); temporary.push(dirname(output));
-      const result = nes(root, 'plan', 'ts', '--registry', registry, '--include', id, '--scope', 'project', '--output', output);
-      expect(result.status, result.stderr).toBe(0);
-      const plan = JSON.parse(readFileSync(output, 'utf8')) as AdoptionPlan;
-      expect(plan.project.changes.length + plan.artifacts.flatMap(artifact => artifact.plan.changes).length).toBeGreaterThan(0);
-      const applied = nes(root, 'apply', output, '--registry', registry, '--force', '--dry-run');
-      expect(applied.status, applied.stderr).toBe(0);
-    }
+    expect(ids).toEqual(actionableChoices);
+  });
+  it.each(actionableChoices)('plans independently applicable changes for %s', id => {
+    const root = project(conforming());
+    const output = planPath(); temporary.push(dirname(output));
+    const result = nes(root, 'plan', 'ts', '--registry', registry, '--include', id, '--scope', 'project', '--output', output);
+    expect(result.status, result.stderr).toBe(0);
+    const plan = JSON.parse(readFileSync(output, 'utf8')) as AdoptionPlan;
+    expect(plan.project.changes.length + plan.artifacts.flatMap(artifact => artifact.plan.changes).length).toBeGreaterThan(0);
+    const applied = nes(root, 'apply', output, '--registry', registry, '--force', '--dry-run');
+    expect(applied.status, applied.stderr).toBe(0);
   });
   it('reports verified compliance separately from unresolved readings without generating an empty plan', () => {
     const tooling = JSON.parse(readFileSync(join(registry, 'artifacts/standards/typescript/tooling.json'), 'utf8')) as Record<string, string>;

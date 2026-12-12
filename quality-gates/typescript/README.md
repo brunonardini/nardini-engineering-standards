@@ -3,7 +3,7 @@
 Deterministic and heuristic checks for the
 [TypeScript Engineering Standard](../../standards/typescript/README.md),
 implemented by the `typescript` module of the `@nardini/nes-gates` package and run by
-`nes doctor typescript` and `nes validate typescript`.
+`nes doctor typescript` and `nes doctor typescript --check`.
 
 ## Execution model
 
@@ -46,11 +46,13 @@ reviewed semantically.
 ## Exit codes
 
 `nes doctor typescript` exits 0 when the diagnosis completes and 1 on
-operational failure. `nes validate typescript` exits 0 when compliant or not
+operational failure. `nes doctor typescript --check` exits 0 when compliant or not
 applicable, 2 when a MUST requirement fails, 3 when mandatory compliance is
 undetermined, and 1 on operational failure. Invalid invocations exit 64.
 
 ## Remediation
 
-Each finding carries the requirement's recommendation. Automatic remediation
-(`nes fix`) is not available yet; fixes are applied by people or agents.
+Each finding carries the requirement's recommendation. `nes plan typescript`
+uses the same diagnosis to propose supported configuration changes and artifact
+installations. It does not rewrite source documentation. Changes are not applied
+by the gates; plan application remains a separate operation.

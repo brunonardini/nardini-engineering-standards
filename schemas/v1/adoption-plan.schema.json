@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nes.nardini.dev/schemas/1.0.0/adoption-plan.schema.json",
+  "title": "AdoptionPlan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "domain", "report", "selections", "project", "artifacts"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0", "type": "string" },
+    "id": { "type": "string", "minLength": 1 },
+    "domain": { "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Identifier" },
+    "report": { "$ref": "https://nes.nardini.dev/schemas/1.0.0/diagnostic-report.schema.json" },
+    "selections": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "project": { "$ref": "https://nes.nardini.dev/schemas/1.0.0/change-plan.schema.json" },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "host", "scope", "plan"],
+        "properties": {
+          "id": { "$ref": "https://nes.nardini.dev/schemas/1.0.0/common.schema.json#/$defs/Identifier" },
+          "type": { "type": "string", "enum": ["skill", "rule"] },
+          "host": { "type": "string", "enum": ["codex", "claude-code"] },
+          "scope": { "type": "string", "enum": ["user", "project"] },
+          "plan": { "$ref": "https://nes.nardini.dev/schemas/1.0.0/change-plan.schema.json" }
+        }
+      }
+    }
+  }
+}

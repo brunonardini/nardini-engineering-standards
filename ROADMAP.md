@@ -21,22 +21,27 @@ independently, and NES itself complies with every standard it distributes.
 
 ## Now
 
-Available on npm today:
+Implemented in this repository (new changes require an owner-approved release
+before they are available on npm):
 
 - **TypeScript Engineering Standard** (`typescript`, alias `ts`): 17
   requirements across documentation, compiler, modules and linting, with agent
   rules, the `nes-doctor-typescript` skill and quality-gate definitions.
 - **`nes` CLI** ([`@nardini/nes-cli`](packages/nes-cli/README.md)):
   - `nes doctor <domain>`: read-only diagnosis.
-  - `nes validate <domain>`: enforcement of mandatory requirements with
-    dedicated exit codes for CI.
+  - `nes doctor <domain> --check`: the same diagnosis with enforcement exit codes
+    for CI, replacing the former top-level `validate` command.
+  - `nes plan typescript`: interactive adoption planning using the doctor engine;
+    explicit selections support unattended use. Writes `nes-typescript-plan.json`
+    or the chosen output, without applying changes. Choices cover configuration,
+    missing development dependencies, skills and rules for Codex and Claude Code.
   - `nes requirements list|show`: requirement content and semantic guidance.
   - `nes report validate`: validation of reports, including derived reports
     produced by agent skills.
   - JSON Diagnostic Reports with `--format json`, written only to stdout or to an
     explicit `--output` path.
 - **Assessment Protocol v1** ([`@nardini/nes-core`](packages/nes-core/README.md)):
-  Engineering Requirement, Assessment Result, Diagnostic Report and Change Plan
+  Engineering Requirement, Assessment Result, Diagnostic Report, Change Plan and Adoption Plan
   contracts, with [specifications](specifications/README.md), JSON Schemas,
   validators and aggregation.
 - **Trusted checks** ([`@nardini/nes-gates`](packages/nes-gates/README.md)) that
@@ -59,13 +64,21 @@ The consumer commands, so that adopting a standard needs no manual setup:
   everyday use. Opt-in configuration (`--config`) for pinning Registry versions.
 - **Report rendering.** `nes report render`, presenting derived reports with the
   same output as `doctor`, as text or Markdown.
-- **Safe changes.** `nes install <domain>` and `nes fix <domain>`, built on the
-  Change Plan contract: preview the diff, confirm, `--yes` and `--dry-run`, no NES
-  marks in the project, minimal and idempotent edits. `nes apply <plan.json>`
-  applies a reviewed plan exactly as approved.
-- **Agent skills.** `nes skills install <domain>` for Claude Code and OpenAI Codex
-  first, in user scope by default. Skills consume the CLI's JSON report and
-  investigate only semantic requirements and heuristic candidates.
+- **Apply reviewed plans.** `nes apply <plan>` applies exactly the project changes
+  and scoped artifacts selected with `plan`. Validate every target and hash,
+  preview the diff, confirm (or use `--yes`), support `--dry-run`, refuse dirty or
+  non-Git projects unless `--force` is explicit, and roll back on write failure.
+  Never execute plan instructions, package managers or project code. Configuration
+  edits remain minimal, idempotent and free of NES marks; selected agent artifacts
+  are explicit installations. No top-level `fix` command is planned.
+- **Install individual artifacts.** `nes install <type> <artifact-id>`, for example
+  `nes install skill nes-doctor-typescript`, plans and applies only the requested
+  artifact through the same machinery. Its catalog entry identifies the domain;
+  no redundant domain argument or separate `skills install` command is needed.
+  Start with skills, rules and development libraries that NES actually offers.
+- **Expand planning safely.** Add supported edits for existing ESLint configurations,
+  tested source remediations and dependency compatibility decisions. Preserve
+  explicit limitations until each transformation is reliable.
 - **TypeScript Documentation Standard.** The complete distributable standard for
   TypeScript documentation comments.
 

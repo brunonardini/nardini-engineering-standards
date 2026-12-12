@@ -36,7 +36,6 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "typescript": "catalog:",
     "vitest": "catalog:",
     "json-schema-to-typescript": "catalog:",
     "npm-run-all2": "catalog:"
@@ -45,6 +44,7 @@
     "access": "public"
   },
   "dependencies": {
+    "typescript": "catalog:",
     "ajv": "catalog:",
     "ajv-formats": "catalog:",
     "ignore": "catalog:",

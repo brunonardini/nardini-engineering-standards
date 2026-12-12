@@ -77,7 +77,7 @@ documentation
 nes doctor ts --registry "$NES_REGISTRY"
 
 # Enforce mandatory requirements, for example in CI
-nes validate ts --registry "$NES_REGISTRY"
+nes doctor ts --check --registry "$NES_REGISTRY"
 
 # Assess a single category
 nes doctor ts --category compiler --registry "$NES_REGISTRY"
@@ -85,14 +85,32 @@ nes doctor ts --category compiler --registry "$NES_REGISTRY"
 # Write the canonical JSON Diagnostic Report to a file
 nes doctor ts --format json --output nes-report.json --registry "$NES_REGISTRY"
 
+# Interactively choose adoption changes; writes nes-typescript-plan.json only
+nes plan ts --registry "$NES_REGISTRY"
+
+# Discover choices, then generate a plan without interaction
+nes plan ts --list --registry "$NES_REGISTRY"
+nes plan ts --include TS-CMP-001 --include libraries --registry "$NES_REGISTRY"
+
 # Read what a requirement asks for
 nes requirements list ts --registry "$NES_REGISTRY"
 nes requirements show TS-DOC-005 --registry "$NES_REGISTRY"
 ```
 
-`nes validate` exits 2 when mandatory requirements are not compliant and 3 when
+`nes doctor --check` exits 2 when mandatory requirements are not compliant and 3 when
 compliance cannot be determined. The [CLI reference](packages/nes-cli/README.md)
 lists every command, option and exit code.
+
+`nes report validate` checks a Diagnostic Report, including reports extended by
+an agent with semantic assessments.
+
+`plan` uses the same diagnosis and lets you select compiler settings, module
+settings, lint configuration, development dependencies, skills and rules. It works
+with existing TypeScript projects and projects adopting TypeScript. It writes an
+[Adoption Plan](specifications/adoption-plan.md), never applies its changes, and
+never overwrites an existing plan. Existing executable lint configurations and
+source documentation requiring judgment remain explicit review items.
+`apply` and artifact-specific `install` are planned, not implemented.
 
 ## Available standards
 
@@ -104,8 +122,9 @@ lists every command, option and exit code.
 
 - **No traces in your project.** NES creates no configuration, lock, cache or
   report file in the project. Reports are written only to the path you pass with
-  `--output`.
-- **Read-only assessments.** `doctor` and `validate` never modify the project.
+  `--output`. Explicitly requesting `plan` writes `nes-<domain>-plan.json`, or
+  the chosen `--output`, containing proposed changes only.
+- **Read-only assessments.** `doctor` (including `--check`) never modifies the project.
 - **No project code runs.** Checks read files as data. NES never runs your
   package manager, scripts or other project code.
 - **No telemetry.** The network is used only to obtain standards.
@@ -131,6 +150,8 @@ Each package is versioned independently.
 - [ROADMAP.md](ROADMAP.md): mission, vision, and what comes next.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how the project is organized and how to
   contribute.
+- [Local code graph](CONTRIBUTING.md#local-code-graph-graphify): optional Graphify
+  setup for contributors; generated graphs stay local and are ignored by Git.
 - [specifications/](specifications/README.md): the Assessment Protocol.
 
 ## License

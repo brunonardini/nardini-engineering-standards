@@ -1,0 +1,245 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "adoption-001",
+  "domain": "typescript",
+  "report": {
+    "schemaVersion": "1.0.0",
+    "id": "report-001",
+    "doctor": "typescript",
+    "execution": {
+      "status": "completed",
+      "mode": "read-only",
+      "startedAt": "2026-12-07T17:00:00Z",
+      "durationMs": 1532
+    },
+    "versions": {
+      "engine": "1.0.0",
+      "registry": "1.0.0",
+      "standards": {
+        "typescript": "1.0.0"
+      }
+    },
+    "project": {
+      "name": "example-api",
+      "root": "."
+    },
+    "discovery": {
+      "technologies": [
+        {
+          "id": "typescript",
+          "resolvedVersion": "5.9.3"
+        }
+      ]
+    },
+    "requirements": [
+      {
+        "id": "TS-DOC-001",
+        "level": "MUST",
+        "strategies": [
+          {
+            "id": "syntax",
+            "type": "deterministic",
+            "purpose": "verification"
+          }
+        ]
+      },
+      {
+        "id": "TS-DOC-002",
+        "level": "MUST",
+        "strategies": [
+          {
+            "id": "redundancy-detection",
+            "type": "heuristic",
+            "purpose": "candidate-discovery"
+          },
+          {
+            "id": "semantic-review",
+            "type": "semantic",
+            "purpose": "verification"
+          }
+        ]
+      }
+    ],
+    "assessmentPlan": [
+      {
+        "requirementId": "TS-DOC-001",
+        "strategyId": "syntax",
+        "scope": {
+          "type": "package",
+          "path": "packages/api"
+        },
+        "applicability": "applicable"
+      },
+      {
+        "requirementId": "TS-DOC-002",
+        "strategyId": "redundancy-detection",
+        "scope": {
+          "type": "package",
+          "path": "packages/api"
+        },
+        "applicability": "applicable"
+      },
+      {
+        "requirementId": "TS-DOC-002",
+        "strategyId": "semantic-review",
+        "scope": {
+          "type": "package",
+          "path": "packages/api"
+        },
+        "applicability": "applicable"
+      }
+    ],
+    "assessments": [
+      {
+        "schemaVersion": "1.0.0",
+        "id": "assessment-001",
+        "requirementId": "TS-DOC-001",
+        "strategyId": "syntax",
+        "status": "FAIL",
+        "scope": {
+          "type": "package",
+          "path": "packages/api"
+        },
+        "evaluator": {
+          "type": "quality-gate",
+          "id": "typescript.documentation.syntax"
+        },
+        "findings": [
+          {
+            "id": "finding-001",
+            "kind": "violation",
+            "severity": "low",
+            "message": "Invalid TSDoc syntax.",
+            "evidence": [
+              {
+                "type": "diagnostic",
+                "description": "Parser reported an unsupported tag."
+              }
+            ]
+          }
+        ],
+        "evidence": [],
+        "coverage": {
+          "status": "complete",
+          "unit": "file",
+          "discovered": 120,
+          "evaluated": 120,
+          "excluded": 0
+        }
+      },
+      {
+        "schemaVersion": "1.0.0",
+        "id": "assessment-002",
+        "requirementId": "TS-DOC-002",
+        "strategyId": "redundancy-detection",
+        "status": "REVIEW_REQUIRED",
+        "scope": {
+          "type": "package",
+          "path": "packages/api"
+        },
+        "evaluator": {
+          "type": "heuristic",
+          "id": "typescript.documentation.redundancy"
+        },
+        "findings": [
+          {
+            "id": "finding-002",
+            "kind": "candidate",
+            "severity": "low",
+            "message": "Potentially redundant documentation.",
+            "evidence": [
+              {
+                "type": "source",
+                "description": "Comment closely resembles the function name."
+              }
+            ]
+          }
+        ],
+        "evidence": [],
+        "coverage": {
+          "status": "complete",
+          "unit": "file",
+          "discovered": 120,
+          "evaluated": 120,
+          "excluded": 0
+        },
+        "limitations": [
+          {
+            "code": "SEMANTIC_REVIEW_REQUIRED",
+            "message": "Verification remains necessary."
+          }
+        ]
+      },
+      {
+        "schemaVersion": "1.0.0",
+        "id": "assessment-003",
+        "requirementId": "TS-DOC-002",
+        "strategyId": "semantic-review",
+        "status": "NOT_EVALUATED",
+        "scope": {
+          "type": "package",
+          "path": "packages/api"
+        },
+        "evaluator": {
+          "type": "engine",
+          "id": "nes-core"
+        },
+        "findings": [],
+        "evidence": [],
+        "coverage": {
+          "status": "none"
+        },
+        "limitations": [
+          {
+            "code": "SEMANTIC_REVIEW_REQUIRED",
+            "message": "Semantic assessment was not performed."
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "compliance": "non_compliant",
+      "requirements": {
+        "total": 2,
+        "passed": 0,
+        "failed": 1,
+        "notApplicable": 0,
+        "unresolved": 1
+      },
+      "findings": {
+        "violations": 1,
+        "candidates": 1,
+        "observations": 0
+      }
+    },
+    "coverage": {
+      "scopeDiscovery": "complete",
+      "deterministic": "complete",
+      "heuristic": "complete",
+      "semantic": "none"
+    },
+    "limitations": [
+      {
+        "code": "SEMANTIC_REVIEW_REQUIRED",
+        "message": "The semantic requirement remains unresolved."
+      }
+    ]
+  },
+  "selections": [],
+  "project": {
+    "schemaVersion": "1.0.0",
+    "id": "project-001",
+    "kind": "install",
+    "domain": "typescript",
+    "versions": {
+      "engine": "1.0.0",
+      "registry": "1.0.0",
+      "standards": {
+        "typescript": "1.0.0"
+      }
+    },
+    "changes": [],
+    "instructions": []
+  },
+  "artifacts": []
+}

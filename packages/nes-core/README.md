@@ -71,9 +71,28 @@ reads no files, and no schema is ever fetched from the network.
   is preserved with limitations. Dependency versions come from verified Registry
   metadata, existing versions are preserved, and TSDoc source fixes require review.
 
-The CLI writes the requested plan document. Applying plans is a separate operation;
-no application API is exposed yet. The TypeScript parser is a pinned runtime
+The CLI writes the requested plan document. The TypeScript parser is a pinned runtime
 dependency for bounded JSONC edits, not a loader for project code.
+
+### Plan application and individual installation
+
+- `readAdoptionPlan(path)` reads a bounded JSON plan as data.
+- `applyPlan(input, options)` validates a TypeScript Adoption Plan against canonical
+  requirements, checks Git state, contained project and home destinations, and all
+  file preconditions. Its `approve(preview)` callback receives resolved roots,
+  exact diffs, limitations and instructions before any write. It returns
+  `applied`, `previewed` or `declined`. `dryRun` previews only; `force` accepts
+  dirty or non-Git projects without weakening validation or hashes.
+- Application rechecks preconditions after approval, preserves modified file modes,
+  and restores previous contents and removes new files and directories on write
+  failure. Restoration failures identify the affected paths. Callers must prevent
+  concurrent edits during application; this is not an operating system transaction.
+- `createInstallPlan(context, options)` plans one TypeScript skill, rule or tooling
+  library using the same planner, without writing a plan document. Libraries edit
+  only `package.json`; dependency installation and lockfile updates remain manual.
+
+Plan validation does not authenticate its producer. Review plan contents before
+approval. Instructions are displayed as data and are never executed.
 
 Diagnostics carry paths and codes. When the original report or canonical
 requirements are not supplied, validators return explicit warnings instead of

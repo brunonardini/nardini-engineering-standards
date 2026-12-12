@@ -16,7 +16,7 @@ test.each(['', '--help', '-h'])('explains implemented functionality with %s', (a
   const result = spawnSync(process.execPath, [entry, ...(argument ? [argument] : [])], { encoding: 'utf8' });
   expect(result.status).toBe(0);
   expect(result.stdout).toContain('Usage: nes');
-  expect(result.stdout).toContain('Planned: apply, install <type> <artifact-id>, and report render.');
+  expect(result.stdout).toContain('Planned: report render.');
   expect(result.stdout).toContain('doctor [options] <domain>');
   expect(result.stderr).toBe('');
 });

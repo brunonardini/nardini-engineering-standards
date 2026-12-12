@@ -3,13 +3,13 @@ import { lstat, open, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import {
-  createPlan, engineVersion, findRequirements, loadRegistry, parseContractJson, preparePlan, resolveDomain, runDoctor, scanProject, UsageError, validateReport
+  applyPlan, readAdoptionPlan, createInstallPlan, createPlan, engineVersion, findRequirements, loadRegistry, parseContractJson, preparePlan, resolveDomain, runDoctor, scanProject, UsageError, validateReport
 } from '@nardini/nes-core';
 import type { DiagnosticReport, GatePack } from '@nardini/nes-core';
 import { typescriptGates } from '@nardini/nes-gates/typescript';
 import { Command, CommanderError, Option } from 'commander';
 import pc from 'picocolors';
-import { checkbox, select } from '@inquirer/prompts';
+import { checkbox, confirm, select } from '@inquirer/prompts';
 import { renderPlan, renderRequirement, renderText } from './render.js';
 
 // Keep redirected output free of ANSI codes, even when FORCE_COLOR is inherited.
@@ -32,7 +32,7 @@ const program = new Command()
   .configureOutput({
     outputError: (message, write) => write(errorColors.red(message))
   })
-  .addHelpText('after', '\nRegistry content is read from --registry <path> until Registry downloads are implemented.\nPlanned: apply, install <type> <artifact-id>, and report render.')
+  .addHelpText('after', '\nRegistry content is read from --registry <path> until Registry downloads are implemented.\nPlanned: report render.')
   .exitOverride();
 
 program.command('version')
@@ -123,6 +123,56 @@ program.command('plan')
     const file = await open(destination, 'wx', 0o600);
     try { await file.writeFile(JSON.stringify(plan, null, 2) + '\n'); } finally { await file.close(); }
     process.stdout.write(renderPlan(plan, destination, { project: project.root, user: homedir() }, outputColors));
+    console.log('Review and apply: nes apply ' + JSON.stringify(options.output ?? 'nes-' + domain.id + '-plan.json') + ' --registry ' + JSON.stringify(options.registry));
+  });
+
+interface ApplicationOptions { registry: string; yes?: boolean; dryRun?: boolean; force?: boolean }
+
+async function applySelectedPlan(plan: unknown, domainName: string, options: ApplicationOptions): Promise<void> {
+  const domain = resolveDomain(await loadRegistry(resolve(options.registry)), domainName);
+  const result = await applyPlan(plan, {
+    project: process.cwd(), home: homedir(), domain,
+    ...(options.force ? { force: true } : {}), ...(options.dryRun ? { dryRun: true } : {}),
+    approve: async preview => {
+      process.stdout.write(preview);
+      if (options.dryRun || options.yes) return true;
+      if (!process.stdin.isTTY || !process.stdout.isTTY) throw new UsageError('Without a terminal, application requires --yes or --dry-run.');
+      return confirm({ message: 'Apply these changes?', default: false });
+    }
+  });
+  console.log(result === 'applied' ? 'Plan applied. Review the instructions above.' : result === 'previewed' ? 'Dry run complete; no changes written.' : 'Application declined; no changes written.');
+  if (result === 'declined') process.exitCode = 4;
+}
+
+const applicationCommand = (name: string) => program.command(name)
+  .addOption(registryOption())
+  .option('--yes', 'approve the displayed changes without prompting')
+  .option('--dry-run', 'validate and preview without writing')
+  .option('--force', 'accept dirty or non-Git project state; never bypasses target or hash checks')
+  .allowExcessArguments(false);
+
+applicationCommand('apply')
+  .description('preview and apply a reviewed TypeScript Adoption Plan')
+  .argument('<plan>', 'Adoption Plan JSON file')
+  .action(async (path: string, options: ApplicationOptions) => {
+    const plan = await readAdoptionPlan(resolve(path));
+    const domain = (plan as { domain?: unknown } | null)?.domain;
+    if (typeof domain !== 'string') throw new Error('Invalid Adoption Plan: missing domain.');
+    await applySelectedPlan(plan, domain, options);
+  });
+
+applicationCommand('install')
+  .description('plan, preview and install one TypeScript skill, rule or development library')
+  .argument('<type>', 'skill, rule or library')
+  .argument('<artifact-id>', 'nes-doctor-typescript, typescript, or a supported tooling package name')
+  .addOption(new Option('--host <host>', 'agent host').choices(['codex', 'claude-code']).default('codex'))
+  .addOption(new Option('--scope <scope>', 'artifact installation scope').choices(['user', 'project']).default('user'))
+  .action(async (type: string, id: string, options: ApplicationOptions & { host: 'codex' | 'claude-code'; scope: 'user' | 'project' }) => {
+    const registry = await loadRegistry(resolve(options.registry));
+    const domain = resolveDomain(registry, 'typescript');
+    const plan = await createInstallPlan({ registry, domain, project: await scanProject(process.cwd()), gates: typescriptGates, engineVersion },
+      { type, id, host: options.host, scope: options.scope, home: homedir() });
+    await applySelectedPlan(plan, domain.id, options);
   });
 
 const requirements = program.command('requirements').description('list and show canonical requirements').allowExcessArguments(false);
@@ -190,7 +240,7 @@ try {
     process.exitCode = error.exitCode === 0 ? 0 : USAGE_ERROR;
   } else {
     const interrupted = error instanceof Error && ['ExitPromptError', 'AbortPromptError'].includes(error.name);
-    process.stderr.write(errorColors.red('error: ' + (interrupted ? 'Planning interrupted; no plan was written.' : error instanceof Error ? error.message : String(error))) + '\n');
+    process.stderr.write(errorColors.red('error: ' + (interrupted ? 'Operation interrupted before writing.' : error instanceof Error ? error.message : String(error))) + '\n');
     process.exitCode = interrupted ? 130 : error instanceof UsageError ? USAGE_ERROR : 1;
   }
 }

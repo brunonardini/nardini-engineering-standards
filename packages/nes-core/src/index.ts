@@ -25,3 +25,6 @@ export type { LoadedRegistry, DomainDefinition } from './engine/registry.js';
 export { runDoctor } from './engine/doctor.js';
 export type { Applicability, Check, CheckContext, CheckFinding, CheckOutcome, Condition, ConditionResult, DoctorOptions, GatePack } from './engine/doctor.js';
 export { UsageError, RegistryError } from './engine/errors.js';
+
+export { applyPlan, readAdoptionPlan, createInstallPlan } from './engine/apply.js';
+export type { ApplyOptions } from './engine/apply.js';

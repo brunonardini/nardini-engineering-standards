@@ -15,7 +15,7 @@ practice. It remains independent of AI models, providers, coding agents, and IDE
 Human judgment remains necessary where compliance cannot be determined reliably.
 
 > NES is in early development (0.x). The TypeScript standard is the first domain,
-> and commands that change projects are still planned. See the
+> and reviewed plans can be applied explicitly. See the
 > [roadmap](ROADMAP.md).
 
 ## How it works
@@ -92,6 +92,14 @@ nes plan ts --registry "$NES_REGISTRY"
 nes plan ts --list --registry "$NES_REGISTRY"
 nes plan ts --include TS-CMP-001 --include libraries --registry "$NES_REGISTRY"
 
+# Preview a saved plan, then explicitly apply it
+nes apply nes-typescript-plan.json --dry-run --registry "$NES_REGISTRY"
+nes apply nes-typescript-plan.json --yes --registry "$NES_REGISTRY"
+
+# Install one TypeScript artifact through the same preview and approval flow
+nes install skill nes-doctor-typescript --host codex --registry "$NES_REGISTRY"
+nes install library typescript --registry "$NES_REGISTRY"
+
 # Read what a requirement asks for
 nes requirements list ts --registry "$NES_REGISTRY"
 nes requirements show TS-DOC-005 --registry "$NES_REGISTRY"
@@ -110,7 +118,15 @@ with existing TypeScript projects and projects adopting TypeScript. It writes an
 [Adoption Plan](specifications/adoption-plan.md), never applies its changes, and
 never overwrites an existing plan. Existing executable lint configurations and
 source documentation requiring judgment remain explicit review items.
-`apply` and artifact-specific `install` are planned, not implemented.
+After generation, `plan` suggests `nes apply` with the saved filename. `apply`
+validates the plan and current file hashes, previews exact diffs and asks for
+confirmation. `install skill|rule|library <artifact-id>` creates an in-memory
+plan for one TypeScript artifact and uses the same application flow.
+Both support `--yes`, `--dry-run` and `--force`. A clean Git working tree is
+required unless `--force` explicitly accepts dirty or non-Git state. A generated
+plan inside the project is itself untracked until committed or ignored. Force
+never bypasses validation, file hashes or path containment. Dependency installs
+and lockfile updates remain manual instructions. No project code is executed.
 
 ## Available standards
 
@@ -124,6 +140,8 @@ source documentation requiring judgment remain explicit review items.
   report file in the project. Reports are written only to the path you pass with
   `--output`. Explicitly requesting `plan` writes `nes-<domain>-plan.json`, or
   the chosen `--output`, containing proposed changes only.
+  Explicit `apply` and `install` write only their reviewed targets, without NES
+  marks in ordinary configuration, and restore prior contents on write failure.
 - **Read-only assessments.** `doctor` (including `--check`) never modifies the project.
 - **No project code runs.** Checks read files as data. NES never runs your
   package manager, scripts or other project code.

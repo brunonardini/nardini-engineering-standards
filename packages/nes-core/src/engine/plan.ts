@@ -28,6 +28,8 @@ export interface PlanningContext extends DoctorOptions {
 
 export interface PlanOptions extends PlanningContext {
   selections: readonly string[];
+  /** Restrict library installation to explicit tooling package names. */
+  libraryNames?: readonly string[];
   hostScope?: 'user' | 'project';
   /** Explicit home directory for user-scope artifact preconditions; never recorded in the plan. */
   home: string;

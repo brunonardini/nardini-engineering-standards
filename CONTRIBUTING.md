@@ -109,7 +109,7 @@ promises:
   `--output`, never overwrites an existing plan and never applies its proposals.
   Without a terminal, require explicit selections. Skills and rules have explicit
   host and scope targets, with user scope recommended and the unattended default.
-- Future `apply <plan>` and `install <type> <artifact-id>` add no NES marks to
+- `apply <plan>` and `install <type> <artifact-id>` add no NES marks to
   ordinary configuration (banners, comments, fields, `@nardini/*` dependencies,
   hooks), follow project conventions and produce minimal, idempotent diffs.
   Installing selected agent artifacts is explicit. They preview and confirm, support `--yes` and

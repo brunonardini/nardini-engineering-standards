@@ -312,3 +312,66 @@ describe('nes report validate', () => {
     expect(invalid.stdout).toContain('SOURCE_CHANGED');
   });
 });
+
+describe('nes apply and install', () => {
+  function generate(root: string, ...selections: string[]): string {
+    const directory = mkdtempSync(join(tmpdir(), 'nes-application-plan-')); temporary.push(directory);
+    const output = join(directory, 'reviewed plan.json');
+    const result = nes(root, 'plan', 'ts', '--registry', registry, '--output', output, ...selections.flatMap(id => ['--include', id]));
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Review and apply: nes apply ' + JSON.stringify(output));
+    return output;
+  }
+  it('previews, requires unattended approval, applies and rejects stale plans', () => {
+    const root = project({ 'tsconfig.json': '{"compilerOptions":{"strict":false}}\n' });
+    const output = generate(root, 'TS-CMP-001');
+    const preview = nes(root, 'apply', output, '--registry', registry, '--dry-run', '--force');
+    expect(preview.status, preview.stderr).toBe(0);
+    expect(preview.stdout).toContain('+++ b/tsconfig.json');
+    expect(readFileSync(join(root, 'tsconfig.json'), 'utf8')).toContain('false');
+    expect(nes(root, 'apply', output, '--registry', registry, '--force').status).toBe(64);
+    expect(nes(root, 'apply', output, '--registry', registry, '--yes').status).toBe(1);
+    const applied = nes(root, 'apply', output, '--registry', registry, '--yes', '--force');
+    expect(applied.status, applied.stderr).toBe(0);
+    expect(readFileSync(join(root, 'tsconfig.json'), 'utf8')).toContain('true');
+    const stale = nes(root, 'apply', output, '--registry', registry, '--yes', '--force');
+    expect(stale.status).toBe(1); expect(stale.stderr).toContain('PRECONDITION_MISMATCH');
+  });
+  it('installs exactly one library and preserves existing versions on repeat installation', () => {
+    const root = project({ 'package.json': '{"name":"fixture"}\n' });
+    const result = nes(root, 'install', 'library', 'typescript', '--registry', registry, '--yes', '--force');
+    expect(result.status, result.stderr).toBe(0);
+    const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { devDependencies: Record<string, string> };
+    expect(Object.keys(manifest.devDependencies)).toEqual(['typescript']);
+    const original = readFileSync(join(root, 'package.json'), 'utf8');
+    expect(nes(root, 'install', 'library', 'typescript', '--registry', registry, '--yes', '--force').status).toBe(0);
+    expect(readFileSync(join(root, 'package.json'), 'utf8')).toBe(original);
+    expect(readdirSync(root)).toEqual(['package.json']);
+  });
+  it('installs a selected project skill without applying unrelated configuration', () => {
+    const root = project({});
+    const args = ['install', 'skill', 'nes-doctor-typescript', '--registry', registry, '--host', 'codex', '--scope', 'project', '--force'];
+    expect(nes(root, ...args, '--dry-run').status).toBe(0);
+    expect(readdirSync(root)).toEqual([]);
+    const first = nes(root, ...args, '--yes');
+    expect(first.status, first.stderr).toBe(0);
+    const content = readFileSync(join(root, '.agents/skills/nes-doctor-typescript/SKILL.md'), 'utf8');
+    expect(content).toContain('nes-doctor-typescript');
+    expect(readdirSync(root)).toEqual(['.agents']);
+    const second = nes(root, ...args, '--yes');
+    expect(second.status, second.stderr).toBe(0);
+    expect(second.stdout).not.toContain('new file');
+    expect(readFileSync(join(root, '.agents/skills/nes-doctor-typescript/SKILL.md'), 'utf8')).toBe(content);
+  });
+  it('rejects invalid plans, unknown artifacts and unsupported Codex rule scope', () => {
+    const root = project({ 'bad.json': '{"domain":"typescript"}' });
+    expect(nes(root, 'apply', 'bad.json', '--registry', registry, '--yes', '--force').status).toBe(1);
+    for (const [type, id] of [['library', 'unknown'], ['skill', 'unknown'], ['unknown', 'typescript']]) {
+      expect(nes(root, 'install', type!, id!, '--registry', registry, '--yes', '--force').status).toBe(64);
+    }
+    expect(nes(root, 'install', 'rule', 'typescript', '--registry', registry, '--yes', '--force').status).toBe(64);
+    const rule = nes(root, 'install', 'rule', 'typescript', '--scope', 'project', '--registry', registry, '--yes', '--force');
+    expect(rule.status, rule.stderr).toBe(0);
+    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toContain('TypeScript');
+  });
+});

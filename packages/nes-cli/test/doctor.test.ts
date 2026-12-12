@@ -119,6 +119,21 @@ describe('nes plan', () => {
     expect(plan.project.changes.every(c => c.before === null)).toBe(true);
     expect(readdirSync(root)).toEqual([]);
   });
+  it.each([{}, { NO_COLOR: '1' }, { NO_COLOR: '' }])('prints a readable plan summary without ANSI in redirected output: %j', environment => {
+    const root = project({});
+    const output = planPath(); temporary.push(dirname(output));
+    const result = spawnSync(process.execPath, [entry, 'plan', 'ts', '--registry', registry, '--include', 'skill:claude-code', '--scope', 'project', '--output', output], {
+      cwd: root, encoding: 'utf8', env: { ...process.env, FORCE_COLOR: '1', ...environment }
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toContain('Plan saved\n  ' + output);
+    expect(result.stdout).toContain('1 choice selected | 1 file change planned');
+    expect(result.stdout).toContain('Claude Code | project scope');
+    expect(result.stdout).toContain(join(root, '.claude', 'skills', 'nes-doctor-typescript', 'SKILL.md'));
+    expect(result.stdout).not.toContain('--- /dev/null');
+    expect(result.stdout).not.toContain('# NES Doctor: TypeScript');
+    expect(result.stdout + result.stderr).not.toContain('\u001b[');
+  });
   it('preserves JSONC comments, trailing commas, CRLF, final-newline absence and unrelated options', () => {
     const original = '{\r\n\t// Preserve this explanation.\r\n\t"compilerOptions": {\r\n\t\t"strict": false,\r\n\t\t"target": "ES2022",\r\n\t},\r\n}';
     const { root, plan } = generate({ 'tsconfig.json': original }, '--include', 'TS-CMP-001', '--include', 'TS-CMP-002');

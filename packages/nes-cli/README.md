@@ -87,8 +87,15 @@ inheritance and ambiguous runtime changes require manual review. TSDoc source
 corrections remain review items. A selected change does not guarantee that the
 project will compile, lint or become compliant. Omitting a MUST does not waive it.
 
-`apply` is not available yet. Plans can be inspected as JSON and their diffs are
-printed after generation; no command executes their instructions.
+After generation, the terminal highlights the saved plan path and summarizes
+selected choices, files to create/modify/delete, and project or user destinations.
+Review notes are grouped to avoid repeated warnings. The summary does not print
+file contents or diffs; the JSON plan retains every change and instruction.
+Colors are enabled only on supported terminals and are disabled when `NO_COLOR`
+is present. Redirected output remains plain, even with `FORCE_COLOR`.
+
+`apply` is not available yet. Review the saved JSON plan; no command executes its
+instructions.
 
 ## Guarantees
 

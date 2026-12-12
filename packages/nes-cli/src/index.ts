@@ -3,14 +3,14 @@ import { open, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import {
-  createPlan, diffChangePlan, engineVersion, findRequirements, loadRegistry, parseContractJson, preparePlan, resolveDomain, runDoctor, scanProject, UsageError, validateReport
+  createPlan, engineVersion, findRequirements, loadRegistry, parseContractJson, preparePlan, resolveDomain, runDoctor, scanProject, UsageError, validateReport
 } from '@nardini/nes-core';
 import type { DiagnosticReport, GatePack } from '@nardini/nes-core';
 import { typescriptGates } from '@nardini/nes-gates/typescript';
 import { Command, CommanderError, Option } from 'commander';
 import pc from 'picocolors';
 import { checkbox, select } from '@inquirer/prompts';
-import { renderRequirement, renderText } from './render.js';
+import { renderPlan, renderRequirement, renderText } from './render.js';
 
 // Keep redirected output free of ANSI codes, even when FORCE_COLOR is inherited.
 const useColor = !Object.hasOwn(process.env, 'NO_COLOR') && pc.isColorSupported;
@@ -108,21 +108,7 @@ program.command('plan')
     if ([...plan.project.changes, ...plan.artifacts.filter(a => a.scope === 'project').flatMap(a => a.plan.changes)].some(change => resolve(project.root, change.path) === destination)) throw new UsageError('Plan output cannot be a planned destination.');
     const file = await open(destination, 'wx', 0o600);
     try { await file.writeFile(JSON.stringify(plan, null, 2) + '\n'); } finally { await file.close(); }
-    console.log('Plan written to ' + destination + '. No planned changes were applied.');
-    console.log('Agent artifact scope: ' + scope + '.');
-    for (const section of [{ label: 'Project', plan: plan.project }, ...plan.artifacts.map(a => ({ label: a.host + ' ' + a.scope + ' ' + a.type + ' ' + a.id, plan: a.plan }))]) {
-      console.log(section.label + ': ' + section.plan.changes.length + ' file change(s).');
-      const current: Record<string, string | null> = Object.fromEntries(section.plan.changes.map(change => [change.path, null]));
-      // Full before content is read from the declared target only for presentation.
-      for (const change of section.plan.changes) if (change.operation !== 'create') {
-        const artifact = plan.artifacts.find(a => a.plan === section.plan);
-        current[change.path] = await readFile(resolve(artifact?.scope === 'user' ? homedir() : project.root, change.path), 'utf8');
-      }
-      for (const diff of diffChangePlan(section.plan, current)) process.stdout.write(diff.diff);
-      for (const instruction of section.plan.instructions) console.log('Next: ' + instruction.description);
-      for (const limitation of section.plan.limitations ?? []) console.log('Pending [' + limitation.code + ']: ' + limitation.message);
-    }
-    console.log('Review the JSON plan. The apply command is not implemented yet.');
+    process.stdout.write(renderPlan(plan, destination, { project: project.root, user: homedir() }, outputColors));
   });
 
 const requirements = program.command('requirements').description('list and show canonical requirements').allowExcessArguments(false);

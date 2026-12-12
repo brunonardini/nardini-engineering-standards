@@ -1,5 +1,14 @@
 # @nardini/nes-core
 
+## 0.5.0
+
+### Minor Changes
+
+- 2ae1d70: Discover adoption choices from validated read-only proposals so the CLI offers only actions that change project or scoped artifact files. Omit satisfied, unsupported and conflicting operations; report assessed automatic compliance separately from outstanding reviews. Exit without writing a plan when no actions remain, and save empty selections only with explicit output.
+- 2ae1d70: Provide detached structured application previews while preserving existing text callbacks. Show compact scoped file lists with operation markers and unique review notes in apply and install, expose complete diffs through --diff, and report completed operation counts followed by manual instructions after success.
+- 2ae1d70: Ask for a temporary plan directory with .nes/ suggested, default unattended plans to that directory, and support --directory or an exact --output. Check the project .gitignore when .nes/ is used and offer a separately approved /.nes/ rule, with --add-to-gitignore for unattended approval. Save documents and new directories with private permissions, reject unsafe destinations, restore prior ignore content on failure, and leave Git staging and application checks unchanged.
+- 2ae1d70: Apply reviewed TypeScript Adoption Plans with validated destinations, hash preconditions, exact previews, explicit approval, dry runs and rollback on write failure. Install individual TypeScript skills, rules and development libraries through the same planning and application flow. Suggest the saved plan's apply command after generation and document the supported behavior and limitations.
+
 ## 0.4.0
 
 ### Minor Changes

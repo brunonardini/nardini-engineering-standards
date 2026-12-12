@@ -78,6 +78,9 @@ are preserved and reported as conflicts.
 The plan embeds the original diagnosis, selections, project changes and separate
 artifact targets. The filename uses the canonical domain, even with `ts`.
 `--output` overrides it. Existing files and symbolic links are never overwritten.
+An occupied output path is reported before project analysis or interactive
+questions. Use `--output` to choose another destination. `--list` does not write
+a plan and does not require an available output path.
 The only write is the plan document; no configuration, library or skill is installed.
 
 Supported edits preserve JSONC comments and unrelated properties. Existing

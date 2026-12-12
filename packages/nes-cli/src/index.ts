@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { open, readFile, writeFile } from 'node:fs/promises';
+import { lstat, open, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import {
@@ -43,6 +43,18 @@ program.command('version')
 const registryOption = () => new Option('--registry <path>', 'Registry directory containing manifest.json and artifacts/').makeOptionMandatory();
 const formatOption = () => new Option('--format <format>', 'output format').choices(['text', 'json']).default('text');
 const collect = (value: string, previous: string[] = []): string[] => [...previous, value];
+
+/**
+ * Refuse an occupied output path before project analysis or interactive selection.
+ * @throws Error when the destination exists or its metadata cannot be read.
+ */
+async function assertPlanOutputAvailable(destination: string): Promise<void> {
+  const existing = await lstat(destination).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  });
+  if (existing) throw new Error('Plan output already exists: ' + destination + '. Choose another destination with --output <path>.');
+}
 
 interface AssessOptions { registry: string; category?: string[]; format: 'text' | 'json'; output?: string; check?: boolean }
 
@@ -92,6 +104,8 @@ program.command('plan')
     if (options.include?.includes('none') && options.include.length !== 1) throw new UsageError('--include none cannot be combined with other choices.');
     const registry = await loadRegistry(resolve(options.registry));
     const domain = resolveDomain(registry, domainName);
+    const destination = resolve(options.output ?? 'nes-' + domain.id + '-plan.json');
+    if (!options.list) await assertPlanOutputAvailable(destination);
     const project = await scanProject(process.cwd());
     const context = { registry, domain, project, gates: GATES[domain.id] ?? NO_GATES, engineVersion, ...(options.category ? { categories: options.category } : {}) };
     const prepared = await preparePlan(context);
@@ -104,8 +118,8 @@ program.command('plan')
     const hasArtifacts = selections.some(id => id.startsWith('skill:') || id.startsWith('rule:'));
     const scope = options.scope ?? (interactive && hasArtifacts ? await select({ message: 'Agent artifact scope', choices: [{ name: 'User (recommended)', value: 'user' as const }, { name: 'Project', value: 'project' as const }] }) : 'user');
     const plan = await createPlan({ ...context, selections, hostScope: scope, home: homedir() }, prepared);
-    const destination = resolve(options.output ?? 'nes-' + domain.id + '-plan.json');
     if ([...plan.project.changes, ...plan.artifacts.filter(a => a.scope === 'project').flatMap(a => a.plan.changes)].some(change => resolve(project.root, change.path) === destination)) throw new UsageError('Plan output cannot be a planned destination.');
+    // The early check is advisory; exclusive creation still protects against a concurrent writer.
     const file = await open(destination, 'wx', 0o600);
     try { await file.writeFile(JSON.stringify(plan, null, 2) + '\n'); } finally { await file.close(); }
     process.stdout.write(renderPlan(plan, destination, { project: project.root, user: homedir() }, outputColors));

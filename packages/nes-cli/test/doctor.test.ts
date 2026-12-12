@@ -207,6 +207,32 @@ describe('nes plan', () => {
     expect(nes(root, ...args).status).toBe(1);
     expect(readFileSync(path, 'utf8')).toBe(before);
   });
+  it('refuses existing default and custom output paths before assessment or selection', () => {
+    const root = project({ 'nes-typescript-plan.json': 'Keep the existing plan.\n', 'custom.json': 'Keep the custom file.\n' });
+    for (const [name, flags] of [['nes-typescript-plan.json', []], ['custom.json', ['--output', 'custom.json']]] as const) {
+      // Invalid categories and missing unattended choices would fail later if assessment or selection began.
+      const result = nes(root, 'plan', 'ts', '--registry', registry, '--category', 'unknown', ...flags);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('Plan output already exists: ' + join(root, name));
+      expect(result.stderr).toContain('--output <path>');
+      expect(result.stderr).not.toContain('Unknown category');
+      expect(result.stderr).not.toContain('Without a terminal');
+      expect(result.stdout).toBe('');
+    }
+    expect(readFileSync(join(root, 'nes-typescript-plan.json'), 'utf8')).toBe('Keep the existing plan.\n');
+    expect(readFileSync(join(root, 'custom.json'), 'utf8')).toBe('Keep the custom file.\n');
+    expect(nes(root, 'plan', 'ts', '--registry', registry, '--list').status).toBe(0);
+  });
+  it('treats dangling symlinks and directories as occupied output paths', () => {
+    const root = project({});
+    symlinkSync(join(root, 'missing.json'), join(root, 'linked.json'));
+    mkdirSync(join(root, 'directory.json'));
+    for (const name of ['linked.json', 'directory.json']) {
+      const result = nes(root, 'plan', 'ts', '--registry', registry, '--output', name);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('Plan output already exists: ' + join(root, name));
+    }
+  });
   it('keeps artifact conflicts and unsafe destinations out of the plan', () => {
     const outside = project({});
     const root = project({ 'AGENTS.md': 'Existing instructions.\n' });

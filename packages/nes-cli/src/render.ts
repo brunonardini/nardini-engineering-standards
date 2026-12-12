@@ -14,35 +14,36 @@ export function renderPlan(plan: AdoptionPlan, destination: string, roots: { pro
   const counts = (operation: Change['operation']): number => changes.filter(change => change.operation === operation).length;
   const total = (operation: Change['operation'], paint: (text: string) => string): string =>
     (counts(operation) ? paint : colors.dim)(counts(operation) + ' to ' + operation);
-  const lines = ['', colors.bold('NES plan: ' + plan.domain), '', colors.green(colors.bold('Plan saved')),
-    '  ' + colors.bold(colors.cyan(destination)), '', colors.bold('Summary'),
-    '  ' + plan.selections.length + (plan.selections.length === 1 ? ' choice selected' : ' choices selected') + ' | '
-      + changes.length + (changes.length === 1 ? ' file change planned' : ' file changes planned'),
-    '  ' + total('create', colors.green) + ' | ' + total('modify', colors.cyan) + ' | ' + total('delete', colors.red),
-    '', colors.bold('Project'), '  ' + colors.dim(roots.project)];
+  const lines = ['', colors.bold('NES plan: ' + plan.domain), '', colors.bold('Planned changes')];
   const showChanges = (files: readonly Change[], root: string, indent = '  '): void => {
     const paint = { create: colors.green, modify: colors.cyan, delete: colors.red };
-    for (const change of files.slice(0, PLAN_DETAIL_LIMIT)) lines.push(indent + paint[change.operation](change.operation.toUpperCase().padEnd(6)) + '  ' + resolve(root, change.path));
+    for (const change of files.slice(0, PLAN_DETAIL_LIMIT)) lines.push(indent + paint[change.operation](('WILL ' + change.operation.toUpperCase()).padEnd(11)) + '  ' + resolve(root, change.path));
     if (files.length > PLAN_DETAIL_LIMIT) lines.push(indent + colors.dim('... ' + (files.length - PLAN_DETAIL_LIMIT) + ' more files in the saved plan.'));
   };
-  if (plan.project.changes.length) showChanges(plan.project.changes, roots.project);
-  else lines.push('  No project file changes.');
   if (plan.artifacts.length) {
-    lines.push('', colors.bold('Agent artifacts'));
     for (const artifact of plan.artifacts) {
       const host = artifact.host === 'codex' ? 'Codex' : 'Claude Code';
       lines.push('  ' + colors.bold(artifact.id) + colors.dim(' | ' + host + ' | ' + artifact.scope + ' scope'));
       if (artifact.plan.changes.length) showChanges(artifact.plan.changes, roots[artifact.scope], '    ');
       else lines.push('    No file changes planned.');
     }
-  }
+  } else lines.push('  No agent artifacts selected.');
+  lines.push('', colors.bold('Project'), '  ' + colors.dim(roots.project));
+  if (plan.project.changes.length) showChanges(plan.project.changes, roots.project);
+  else lines.push('  No project file changes.');
+  lines.push('', colors.bold('Summary'),
+    '  ' + plan.selections.length + (plan.selections.length === 1 ? ' choice selected' : ' choices selected') + ' | '
+      + changes.length + (changes.length === 1 ? ' file change planned' : ' file changes planned'),
+    '  ' + total('create', colors.green) + ' | ' + total('modify', colors.cyan) + ' | ' + total('delete', colors.red),
+    '', colors.green(colors.bold('Plan saved')), '  ' + colors.bold(colors.cyan(destination)));
   const notes = new Map<string, Limitation[]>();
   for (const limitation of sections.flatMap(section => section.limitations ?? [])) {
     const group = notes.get(limitation.code) ?? [];
     if (!group.some(note => note.message === limitation.message && note.requirementId === limitation.requirementId)) group.push(limitation);
     notes.set(limitation.code, group);
   }
-  if (notes.size) {
+  const instructions = [...new Set(sections.flatMap(section => section.instructions.map(instruction => instruction.description)))];
+  if (notes.size || instructions.length) {
     lines.push('', colors.yellow(colors.bold('Review notes')));
     for (const [code, group] of notes) {
       if (code === 'DEPENDENCY_VERSION_PRESERVED') {
@@ -56,11 +57,10 @@ export function renderPlan(plan: AdoptionPlan, destination: string, roots: { pro
       }
     }
   }
-  const instructions = [...new Set(sections.flatMap(section => section.instructions.map(instruction => instruction.description)))];
   if (instructions.length) {
-    lines.push('', colors.bold('Planned follow-up'));
-    for (const description of instructions.slice(0, PLAN_DETAIL_LIMIT)) lines.push('  - ' + description);
-    if (instructions.length > PLAN_DETAIL_LIMIT) lines.push('  ' + colors.dim('... ' + (instructions.length - PLAN_DETAIL_LIMIT) + ' more instructions in the saved plan.'));
+    lines.push('  Follow-up after application:');
+    for (const description of instructions.slice(0, PLAN_DETAIL_LIMIT)) lines.push('    - ' + description);
+    if (instructions.length > PLAN_DETAIL_LIMIT) lines.push('    ' + colors.dim('... ' + (instructions.length - PLAN_DETAIL_LIMIT) + ' more instructions in the saved plan.'));
   }
   lines.push('', 'Review the saved JSON plan. Applying plans is not available yet.',
     colors.dim('Only the plan document was written. No planned changes were applied.'), '');

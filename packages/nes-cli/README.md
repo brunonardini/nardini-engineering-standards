@@ -89,6 +89,9 @@ project will compile, lint or become compliant. Omitting a MUST does not waive i
 
 After generation, the terminal highlights the saved plan path and summarizes
 selected choices, files to create/modify/delete, and project or user destinations.
+Sections appear as Planned changes, Project, Summary, Plan saved, and Review notes
+when review is needed. File actions use WILL CREATE, WILL MODIFY and WILL DELETE
+to indicate proposed changes.
 Review notes are grouped to avoid repeated warnings. The summary does not print
 file contents or diffs; the JSON plan retains every change and instruction.
 Colors are enabled only on supported terminals and are disabled when `NO_COLOR`

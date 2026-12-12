@@ -24,11 +24,26 @@ describe('plan presentation', () => {
     expect(output).toContain('2 choices selected | 2 file changes planned');
     expect(output).toContain('1 to create | 1 to modify | 0 to delete');
     expect(output).toContain('Claude Code | user scope');
+    expect(output).toContain('WILL CREATE');
+    expect(output).toContain('WILL MODIFY');
+    expect(output).not.toContain('Agent artifacts');
     expect(output).toContain(resolve(roots.user, '.claude/skills/nes-doctor-typescript/SKILL.md'));
     expect(output).toContain(resolve(roots.project, 'tsconfig.json'));
     expect(output).not.toContain('PRIVATE FILE CONTENT');
     expect(output).not.toContain('--- /dev/null');
     expect(output).toContain('No planned changes were applied.');
+  });
+  it('presents the requested section order and keeps follow-up instructions within review notes', () => {
+    const plan = fixture();
+    plan.project.limitations = [{ code: 'REVIEW', message: 'Review this configuration.' }];
+    plan.project.instructions = [{ type: 'manual', description: 'Install the selected dependencies.' }];
+    const output = renderPlan(plan, destination, roots, pc.createColors(false));
+    const headings = ['Planned changes', 'Project', 'Summary', 'Plan saved', 'Review notes'];
+    const positions = headings.map(heading => output.indexOf('\n' + heading + '\n'));
+    expect(positions.every(position => position >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(output.indexOf('Follow-up after application:')).toBeGreaterThan(positions.at(-1)!);
+    expect(output).toContain('Install the selected dependencies.');
   });
   it('groups repeated review notes while retaining the affected requirement IDs and other warnings', () => {
     const plan = fixture();
@@ -59,7 +74,7 @@ describe('plan presentation', () => {
     const plan = fixture();
     plan.project.changes = Array.from({ length: 12 }, (_, index) => change('file-' + index + '.ts', index === 0 ? 'delete' : 'create'));
     const output = renderPlan(plan, destination, roots, pc.createColors(false));
-    expect(output).toContain('DELETE');
+    expect(output).toContain('WILL DELETE');
     expect(output).toContain('1 to delete');
     expect(output).toContain('4 more files in the saved plan.');
     expect(output).not.toContain('file-11.ts');

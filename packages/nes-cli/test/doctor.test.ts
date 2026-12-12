@@ -105,6 +105,14 @@ describe('nes plan', () => {
     expect(result.status, result.stderr).toBe(0);
     const plan = JSON.parse(readFileSync(output, 'utf8')) as AdoptionPlan;
     expect(validateAdoptionPlan(plan).valid).toBe(true);
+    if (plan.project.changes.length || plan.artifacts.some(artifact => artifact.plan.changes.length)) {
+      expect(result.stdout).toContain('Next step: review and apply the plan');
+      expect(result.stdout).toContain('\nnes apply ');
+    } else {
+      expect(result.stdout).toContain('No changes to apply.');
+      expect(result.stdout).not.toContain('\nnes apply ');
+      expect(result.stdout).not.toContain('Next step:');
+    }
     return { root, plan, output };
   }
   it('requires explicit selections without a terminal and lists choices without writing', () => {
@@ -325,7 +333,7 @@ describe('nes apply and install', () => {
     const output = join(directory, 'reviewed plan.json');
     const result = nes(root, 'plan', 'ts', '--registry', registry, '--output', output, ...selections.flatMap(id => ['--include', id]));
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout).toContain('\nReview and apply\n\nnes apply ' + JSON.stringify(output) + ' --registry ' + JSON.stringify(registry) + '\n\n');
+    expect(result.stdout).toContain('\nNext step: review and apply the plan\n\nnes apply ' + JSON.stringify(output) + ' --registry ' + JSON.stringify(registry) + '\n\nShows the diff and asks for confirmation before making changes.\n\n');
     expect(result.stdout).not.toContain('Applying plans is not available yet.');
     return output;
   }

@@ -143,7 +143,7 @@ program.command('plan')
     try { await file.writeFile(JSON.stringify(plan, null, 2) + '\n'); } finally { await file.close(); }
     writeOutput(renderPlan(plan, destination, { project: project.root, user: homedir() }, outputColors));
     const command = 'nes apply ' + JSON.stringify(options.output ?? 'nes-' + domain.id + '-plan.json') + ' --registry ' + JSON.stringify(options.registry);
-    writeOutput(renderApplyCommand(command, outputColors));
+    writeOutput(renderApplyCommand(plan, command, outputColors));
   });
 
 interface ApplicationOptions { registry: string; yes?: boolean; dryRun?: boolean; force?: boolean }

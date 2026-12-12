@@ -67,8 +67,12 @@ export function renderPlan(plan: AdoptionPlan, destination: string, roots: { pro
 }
 
 /** Keep the complete command on its own line, without a prompt prefix that could be copied. */
-export function renderApplyCommand(command: string, colors: Colors): string {
-  return [colors.bold('Review and apply'), '', colors.bold(colors.cyan(command)), ''].join('\n') + '\n';
+export function renderApplyCommand(plan: AdoptionPlan, command: string, colors: Colors): string {
+  if (!plan.project.changes.length && !plan.artifacts.some(artifact => artifact.plan.changes.length)) {
+    return colors.bold('No changes to apply.') + '\n\n';
+  }
+  return [colors.bold('Next step: review and apply the plan'), '', colors.bold(colors.cyan(command)), '',
+    'Shows the diff and asks for confirmation before making changes.', ''].join('\n') + '\n';
 }
 
 type Outcome = 'FAIL' | 'WARN' | 'PASS' | 'N/A' | 'REVIEW';

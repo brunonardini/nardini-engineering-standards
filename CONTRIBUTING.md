@@ -134,6 +134,12 @@ promises:
   compliance (3). Unknown domains and categories are usage errors.
 - Style output only when the stream is a terminal with color support. Redirected
   output stays plain, even with `FORCE_COLOR`; `NO_COLOR` disables styling.
+- Always style runnable command suggestions in CLI output with cyan
+  (`\x1b[36m`, using `colors.cyan`). Bright cyan (`\x1b[96m`) is an allowed
+  alternative when stronger contrast is needed. Apply this convention across
+  commands, including future commands. Bold may reinforce the call to action.
+  Put the complete command on its own line without a prompt prefix, so users can
+  copy it directly. Follow the terminal and `NO_COLOR` policy above.
 - Unimplemented commands fail honestly instead of pretending to work.
 - Interactive planning uses
   [`@inquirer/prompts`](https://github.com/SBoudrias/Inquirer.js) as a CLI

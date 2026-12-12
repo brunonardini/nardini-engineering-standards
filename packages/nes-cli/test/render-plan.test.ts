@@ -64,16 +64,17 @@ describe('plan presentation', () => {
   });
   it('uses styling only through the supplied color policy, with the same readable plain text', () => {
     const plan = fixture();
+    plan.project.changes = [change('tsconfig.json')];
     const plain = renderPlan(plan, destination, roots, pc.createColors(false));
     const styled = renderPlan(plan, destination, roots, pc.createColors(true));
     expect(styled).toContain('\u001b[');
     expect(plain).not.toContain('\u001b[');
     expect(stripVTControlCharacters(styled)).toBe(plain);
     const command = 'nes apply "reviewed plan.json" --registry "local registry"';
-    const callToAction = renderApplyCommand(command, pc.createColors(true));
+    const callToAction = renderApplyCommand(plan, command, pc.createColors(true));
     expect(callToAction).toContain(pc.createColors(true).bold(pc.createColors(true).cyan(command)));
-    expect(stripVTControlCharacters(callToAction)).toBe('Review and apply\n\n' + command + '\n\n');
-    expect(renderApplyCommand(command, pc.createColors(false))).toBe(stripVTControlCharacters(callToAction));
+    expect(stripVTControlCharacters(callToAction)).toBe('Next step: review and apply the plan\n\n' + command + '\n\nShows the diff and asks for confirmation before making changes.\n\n');
+    expect(renderApplyCommand(plan, command, pc.createColors(false))).toBe(stripVTControlCharacters(callToAction));
   });
   it('bounds long file lists and highlights planned deletions', () => {
     const plan = fixture();

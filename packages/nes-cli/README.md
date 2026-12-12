@@ -102,9 +102,13 @@ file contents or diffs; the JSON plan retains every change and instruction.
 Colors are enabled only on supported terminals and are disabled when `NO_COLOR`
 is present. Redirected output remains plain, even with `FORCE_COLOR`.
 
-After generation, a **Review and apply** section presents `nes apply` with the
-saved filename on its own line. The command is bold and cyan on supported
-terminals, with no prompt prefix, so the complete line can be copied directly.
+When a generated plan contains file changes, **Next step: review and apply the
+plan** presents `nes apply` with the saved filename on its own line. The command
+is bold and cyan on supported terminals, with no prompt prefix, so the complete
+line can be copied directly. The following sentence explains that execution
+shows the diff and asks for confirmation before making changes. When the plan
+has no project or agent artifact file changes, the output ends with **No changes
+to apply.** and omits the apply command. Review notes remain visible.
 
 ## Applying and installing TypeScript changes
 
@@ -192,6 +196,12 @@ stdout empty. JSON output remains valid JSON with surrounding whitespace.
 Redirected output stays plain, even with `FORCE_COLOR`; `NO_COLOR` disables
 styling. In text output, failed SHOULD requirements are labeled `WARN` because
 they do not block mandatory compliance.
+
+Runnable command suggestions always use cyan (`\x1b[36m`) on supported terminals;
+bright cyan (`\x1b[96m`) is an allowed alternative for stronger contrast. This
+convention applies to every command, including future additions. Bold may add
+emphasis. Show the complete command on its own line without a prompt prefix for
+direct copying. Redirected output and `NO_COLOR` retain plain command text.
 
 ## Planned
 
